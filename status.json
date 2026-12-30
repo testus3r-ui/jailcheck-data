@@ -1114,7 +1114,7 @@
     {
      "device": "iPhone18,3",
      "build": "24B119",
-     "level": "untested"
+     "level": "confirmed"
     },
     {
      "device": "iPhone19,3",
@@ -1470,6 +1470,116 @@
    ],
    "maxA": 18,
    "maxM": 4
+  },
+  {
+   "id": "lara",
+   "name": "lara",
+   "developer": "rooootdev",
+   "url": "https://github.com/rooootdev/lara",
+   "text": {
+    "de": "Werkzeugkasten für Anpassungen über den Kernel-Exploit DarkSword, zum Beispiel Schriften, Statusleiste und Dock. Laut Entwickler kann das Gerät dabei abstürzen, und einzelne Funktionen arbeiten nicht.",
+    "en": "Customization toolbox built on the DarkSword kernel exploit, for example fonts, status bar and dock. According to the developer, the device can crash and some features do not work."
+   },
+   "date": "2026-12-30",
+   "ranges": [
+    {
+     "minVersion": "17.0",
+     "maxVersion": "18.7.1"
+    },
+    {
+     "minVersion": "26.0",
+     "maxVersion": "26.0.1"
+    }
+   ],
+   "maxA": 18,
+   "maxM": 4
+  },
+  {
+   "id": "nugget",
+   "name": "Nugget",
+   "developer": "leminlimez",
+   "url": "https://github.com/leminlimez/Nugget",
+   "text": {
+    "de": "Ändert Einstellungen, Hintergründe und Statusleiste vom Computer aus. Nutzt keinen Kernel-Exploit, sondern eine Lücke beim Wiederherstellen von Backups. Mache vorher ein Backup. Der Entwickler warnt ausdrücklich: nicht unter iOS 27 verwenden, sonst droht Datenverlust.",
+    "en": "Changes settings, wallpapers and the status bar from a computer. It uses no kernel exploit but a flaw in restoring backups. Make a backup first. The developer explicitly warns: do not use it on iOS 27, or you risk losing data."
+   },
+   "date": "2026-12-30",
+   "ranges": [
+    {
+     "minVersion": "17.0",
+     "maxVersion": "26.1"
+    }
+   ],
+   "maxA": 19,
+   "maxM": 5
+  },
+  {
+   "id": "facet",
+   "name": "Facet",
+   "developer": "huami1314",
+   "url": "https://github.com/huami1314/Facet",
+   "text": {
+    "de": "Passt unter anderem App-Symbole, Statusleiste und Code-Tastatur an. Die meisten Funktionen nutzen keinen Kernel-Exploit, sondern eine Lücke in der App-Sandbox. Sehr neues Projekt. Mache vorher ein Backup.",
+    "en": "Customizes app icons, the status bar, the passcode keypad and more. Most features use no kernel exploit but a flaw in the app sandbox. Very new project. Make a backup first."
+   },
+   "date": "2026-12-30",
+   "ranges": [
+    {
+     "minVersion": "26.0",
+     "maxVersion": "27.3.1"
+    }
+   ],
+   "maxA": 20,
+   "maxM": 5,
+   "iPhoneOnly": true
+  },
+  {
+   "id": "regitela",
+   "name": "Regitela",
+   "developer": "ichitaso",
+   "url": "https://github.com/ichitaso/Regitela",
+   "text": {
+    "de": "Schaltet Systemfunktionen wie Ladelimit und Always-On-Display frei und öffnet geschützte Ordner. Der Funktionsumfang hängt von der Version ab. Falsche Änderungen können iOS beschädigen. Mache vorher ein Backup.",
+    "en": "Unlocks system features such as the charge limit and Always On Display, and opens protected folders. What works depends on the version. Wrong changes can damage iOS. Make a backup first."
+   },
+   "date": "2026-12-30",
+   "ranges": [
+    {
+     "minVersion": "26.0",
+     "maxVersion": "26.7.2"
+    },
+    {
+     "minVersion": "27.0",
+     "maxVersion": "27.3.1"
+    }
+   ],
+   "maxA": 20,
+   "maxM": 5,
+   "iPhoneOnly": true
+  },
+  {
+   "id": "cowabunga",
+   "name": "Cowabunga",
+   "developer": "leminlimez",
+   "url": "https://github.com/leminlimez/Cowabunga",
+   "text": {
+    "de": "Ändert Dock, Symbole, Töne und Code-Tastatur über die Kernel-Lücke MacDirtyCow. Der Entwickler pflegt es nicht mehr. Unter iOS 14 sind manche Änderungen laut Entwickler dauerhaft.",
+    "en": "Changes the dock, icons, sounds and passcode keypad through the MacDirtyCow kernel bug. The developer no longer maintains it. On iOS 14, some changes are permanent according to the developer."
+   },
+   "date": "2026-12-30",
+   "ranges": [
+    {
+     "minVersion": "14.0",
+     "maxVersion": "15.7.1"
+    },
+    {
+     "minVersion": "16.0",
+     "maxVersion": "16.1.2"
+    }
+   ],
+   "maxA": 16,
+   "maxM": 2,
+   "iPhoneOnly": true
   }
  ],
  "wiki": {
@@ -1495,5 +1605,35 @@
    26,
    27
   ]
- }
+ },
+ "trustedHosts": [
+  "checkra.in",
+  "chimera.coolstar.org",
+  "code.google.com",
+  "coolstar.org",
+  "doubleh3lix.tihmstar.net",
+  "ellekit.space",
+  "etasonatv.tihmstar.net",
+  "etasonjb.tihmstar.net",
+  "github.com",
+  "h3lix.tihmstar.net",
+  "ih8sn0w.com",
+  "invoxiplaygames.uk",
+  "kok3shidoll.github.io",
+  "kok3shidoll.web.app",
+  "meridian.sparkes.zone",
+  "palera.in",
+  "phoenixpwn.com",
+  "socket-jb.app",
+  "support.firecore.com",
+  "taurine.app",
+  "theodyssey.dev",
+  "totally-not.spyware.lol",
+  "unc0ver.dev",
+  "www.jailbreakme.com"
+ ],
+ "deadLinks": [
+  "/using-doubleh3lix-ipa/",
+  "/using-meridian-ipa/"
+ ]
 }

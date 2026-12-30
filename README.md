@@ -1,17 +1,25 @@
-# JailCheck: Statusdaten
+# JailCheck status data
 
-`status.json` enthält die gepflegten Bewertungen der App JailCheck. Die App lädt sie beim Öffnen und bei der Hintergrundprüfung.
+`status.json` contains the curated assessments used by the JailCheck app. The app loads it when opened and during background checks.
 
-Dieses Repository enthält nur Texte und Verweise, keine Exploits, keine Jailbreak-Software und keine IPAs.
+This repository contains only text and links: no exploits, no jailbreak software and no IPAs. JailCheck is not affiliated with Apple or with any of the linked projects.
 
-## Ändern
+## What is listed
 
-1. `status.json` öffnen und bearbeiten.
-2. `updated` auf das heutige Datum setzen (`JJJJ-MM-TT`). Eine Datei mit älterem Datum als die in der App mitgelieferte ignoriert die App.
-3. Speichern (Commit). Bis die App den neuen Stand sieht, können einige Minuten vergehen.
+- **Protections** (`entries`): what is documented about kernel, PAC, PPL, SPTM and MIE for a given iOS version.
+- **Tweak tools** (`tweakTools`): tools that work without a full jailbreak. A tool is only listed if its source code is public, its developer has a track record, and the developer states the supported versions.
+- **Checked websites** (`trustedHosts`): the app does not open links to any other domain found in AppleDB.
 
-## Regeln
+Being listed is not a security guarantee. The tools have not been audited. Supported versions are the developers’ own statements.
 
-- Jeder Text steht auf Deutsch (`de`) und Englisch (`en`).
-- `state` ist `documented` (Belegt), `partial` (Teilweise belegt) oder `unverified` (Nicht überprüfbar). Ohne Beleg gilt immer `unverified`.
-- Belege dürfen nur von `apple.com` oder `github.com` stammen. Sonst lehnt die App die ganze Datei ab und behält den letzten gültigen Stand.
+## Editing
+
+1. Open and edit `status.json`.
+2. Set `updated` to today’s date (`YYYY-MM-DD`). The app ignores a file that is older than the one it ships with.
+3. Commit. It can take a few minutes until the app sees the change.
+
+## Rules
+
+- Every text is available in German (`de`) and English (`en`).
+- `state` is `documented`, `partial` or `unverified`. Without evidence it is always `unverified`.
+- Evidence may only come from `apple.com` or `github.com`. Otherwise the app rejects the whole file and keeps the last valid version.
