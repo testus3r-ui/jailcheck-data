@@ -1,0 +1,1499 @@
+{
+ "schemaVersion": 1,
+ "updated": "2026-12-30",
+ "entries": [
+  {
+   "title": "Terminus",
+   "minVersion": "27.0",
+   "maxVersion": "27.2.1",
+   "text": {
+    "de": "Öffentlicher Kernel-Exploit, aber kein Jailbreak. Er läuft nur auf Geräten und Builds aus der Gerätetabelle der Entwickler. Die Lücke ist laut Entwicklern seit iOS 27.3 geschlossen.",
+    "en": "Public kernel exploit, but not a jailbreak. It only runs on devices and builds in the developers’ device table. According to the developers, the bug is fixed as of iOS 27.3."
+   },
+   "date": "2026-12-30",
+   "sources": [
+    {
+     "id": "terminus",
+     "title": {
+      "de": "Terminus: Quellcode und Gerätetabelle",
+      "en": "Terminus: source code and device table"
+     },
+     "url": "https://github.com/Revealer-team/Terminus"
+    },
+    {
+     "id": "apple273",
+     "title": {
+      "de": "Apple: Sicherheitsinhalt von iOS 27.3",
+      "en": "Apple: security content of iOS 27.3"
+     },
+     "url": "https://support.apple.com/en-us/150141"
+    },
+    {
+     "id": "appleguide",
+     "title": {
+      "de": "Apple: Schutzschichten je Chip",
+      "en": "Apple: protections by chip"
+     },
+     "url": "https://support.apple.com/guide/security/operating-system-integrity-sec8b776536b/1/web/1"
+    },
+    {
+     "id": "dopamine",
+     "title": {
+      "de": "Dopamine 3.0: Hinweise des Entwicklers",
+      "en": "Dopamine 3.0: developer’s release notes"
+     },
+     "url": "https://github.com/opa334/Dopamine/releases/tag/3.0"
+    },
+    {
+     "id": "momentarius",
+     "title": {
+      "de": "momentarius: Quellcode",
+      "en": "momentarius: source code"
+     },
+     "url": "https://github.com/staturnzz/momentarius"
+    },
+    {
+     "id": "cyanide",
+     "title": {
+      "de": "Cyanide: Hinweise des Entwicklers",
+      "en": "Cyanide: developer’s notes"
+     },
+     "url": "https://github.com/kolbicz/Cyanide-terminus"
+    }
+   ],
+   "supported": [
+    {
+     "device": "iPad14,5",
+     "build": "24A446"
+    },
+    {
+     "device": "iPad16,1",
+     "build": "24B156"
+    },
+    {
+     "device": "iPad17,1",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone12,1",
+     "build": "24B119"
+    },
+    {
+     "device": "iPhone12,1",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone12,3",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone12,5",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone12,8",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone12,8",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone13,1",
+     "build": "24A437"
+    },
+    {
+     "device": "iPhone13,1",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone13,3",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone13,4",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone14,2",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone14,3",
+     "build": "24A437"
+    },
+    {
+     "device": "iPhone14,3",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone14,4",
+     "build": "24B119"
+    },
+    {
+     "device": "iPhone14,5",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone14,7",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone15,2",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone15,2",
+     "build": "24B119"
+    },
+    {
+     "device": "iPhone15,2",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone15,3",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone15,4",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone16,1",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone16,1",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "24A437"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone17,1",
+     "build": "24A437"
+    },
+    {
+     "device": "iPhone17,1",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone17,3",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone17,5",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone18,1",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone18,1",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone18,2",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone18,2",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone18,3",
+     "build": "24B119"
+    },
+    {
+     "device": "iPhone18,3",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone18,4",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone18,4",
+     "build": "24B156"
+    },
+    {
+     "device": "iPhone19,2",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone19,3",
+     "build": "24A446"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24A94232"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24A94425"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24B91034"
+    }
+   ],
+   "layers": [
+    {
+     "name": "Kernel",
+     "role": {
+      "de": "Zugriff auf den Kern des Systems.",
+      "en": "Access to the core of the system."
+     },
+     "chips": {},
+     "state": "documented",
+     "text": {
+      "de": "Terminus kann den Kernel lesen und beschreiben. Dieses Gerät mit diesem Build steht in der Gerätetabelle der Entwickler.",
+      "en": "Terminus can read and write the kernel. This device with this build is in the developers’ device table."
+     },
+     "unsupportedText": {
+      "de": "Dieses Gerät mit diesem Build fehlt in der Gerätetabelle von Terminus. Ob der Exploit hier läuft, ist nicht belegt.",
+      "en": "This device with this build is missing from Terminus’s device table. Whether the exploit runs here is not documented."
+     },
+     "sources": [
+      "terminus"
+     ]
+    },
+    {
+     "name": "MIE",
+     "role": {
+      "de": "Erkennt Speicherfehler über geheime Markierungen (Tags).",
+      "en": "Detects memory errors using secret tags."
+     },
+     "chips": {
+      "aMin": 19,
+      "mMin": 5
+     },
+     "state": "partial",
+     "text": {
+      "de": "Terminus führt dieses Gerät als unterstützt und berücksichtigt die Speicher-Tags des Kernels. Der Entwickler von Cyanide schreibt, dass MIE den Terminus-Exploit nicht blockiert. Eine allgemeine Umgehung von MIE ist damit nicht belegt.",
+      "en": "Terminus lists this device as supported and accounts for the kernel’s memory tags. The developer of Cyanide states that MIE does not block the Terminus exploit. This does not document a general MIE bypass."
+     },
+     "unsupportedText": {
+      "de": "Dieses Gerät mit diesem Build fehlt in der Gerätetabelle von Terminus. Ob der Exploit hier läuft, ist nicht belegt.",
+      "en": "This device with this build is missing from Terminus’s device table. Whether the exploit runs here is not documented."
+     },
+     "sources": [
+      "terminus",
+      "cyanide",
+      "appleguide"
+     ]
+    },
+    {
+     "name": "PAC",
+     "role": {
+      "de": "Signiert Zeiger, damit sich der Programmablauf nicht umlenken lässt.",
+      "en": "Signs pointers so that program flow can’t be redirected."
+     },
+     "chips": {
+      "aMin": 12,
+      "mMin": 1
+     },
+     "state": "unverified",
+     "text": {
+      "de": "Eine öffentlich nutzbare Umgehung ist nicht belegt.",
+      "en": "A publicly usable bypass is not documented."
+     },
+     "sources": [
+      "apple273",
+      "appleguide"
+     ]
+    },
+    {
+     "name": "PPL",
+     "role": {
+      "de": "Schützt Speicherseiten und Code-Signaturen, selbst bei übernommenem Kernel.",
+      "en": "Protects memory pages and code signatures, even if the kernel is compromised."
+     },
+     "chips": {
+      "aMin": 12,
+      "aMax": 12
+     },
+     "state": "partial",
+     "text": {
+      "de": "Für A12 und A13 gibt es mit momentarius eine öffentliche Umgehung. Dopamine nennt sie nur bis iOS 26.0.1. Für iOS 27 ist sie nicht verlässlich bestätigt.",
+      "en": "For A12 and A13 there is a public bypass called momentarius. Dopamine lists it only up to iOS 26.0.1. It is not reliably confirmed for iOS 27."
+     },
+     "sources": [
+      "momentarius",
+      "dopamine"
+     ]
+    },
+    {
+     "name": "SPTM & TXM",
+     "role": {
+      "de": "Schützen Speicherseiten und erlauben nur geprüften Code, selbst bei übernommenem Kernel.",
+      "en": "Protect memory pages and only allow trusted code, even if the kernel is compromised."
+     },
+     "chips": {
+      "aMin": 13,
+      "aMax": 13
+     },
+     "state": "unverified",
+     "text": {
+      "de": "Seit iOS 27 ersetzt SPTM auf diesem Chip das ältere PPL. Das zeigen Apples Firmware-Dateien. Die Umgehung momentarius beschreibt ihr Entwickler nur für PPL. Dass sie auch SPTM umgeht, ist nicht verlässlich belegt.",
+      "en": "Since iOS 27, SPTM replaces the older PPL on this chip, as Apple’s firmware files show. The developer of the momentarius bypass describes it only for PPL. That it also bypasses SPTM is not reliably documented."
+     },
+     "sources": [
+      "momentarius",
+      "dopamine"
+     ]
+    },
+    {
+     "name": "SPTM & TXM",
+     "role": {
+      "de": "Schützen Speicherseiten und erlauben nur geprüften Code, selbst bei übernommenem Kernel.",
+      "en": "Protect memory pages and only allow trusted code, even if the kernel is compromised."
+     },
+     "chips": {
+      "aMin": 14,
+      "aMax": 14,
+      "mMin": 1,
+      "mMax": 1
+     },
+     "state": "unverified",
+     "text": {
+      "de": "Seit iOS 27 ersetzt SPTM auf diesem Chip das ältere PPL. Das zeigen Apples Firmware-Dateien. Keine verlässliche Quelle belegt eine öffentliche Umgehung.",
+      "en": "Since iOS 27, SPTM replaces the older PPL on this chip, as Apple’s firmware files show. No reliable source documents a public bypass."
+     },
+     "sources": [
+      "dopamine"
+     ]
+    },
+    {
+     "name": "SPTM & TXM",
+     "role": {
+      "de": "Schützen Speicherseiten und erlauben nur geprüften Code, selbst bei übernommenem Kernel.",
+      "en": "Protect memory pages and only allow trusted code, even if the kernel is compromised."
+     },
+     "chips": {
+      "aMin": 15,
+      "mMin": 2
+     },
+     "state": "unverified",
+     "text": {
+      "de": "Keine verlässliche Quelle belegt eine öffentliche Umgehung für iOS 27. Der Entwickler von Dopamine nannte im August 2026 für echte Geräte keine ab iOS 17.4.",
+      "en": "No reliable source documents a public bypass for iOS 27. In August 2026 the developer of Dopamine reported none for real devices from iOS 17.4."
+     },
+     "sources": [
+      "dopamine",
+      "appleguide"
+     ]
+    }
+   ],
+   "tableURL": "https://raw.githubusercontent.com/Revealer-team/Terminus/HEAD/readme.md"
+  }
+ ],
+ "toolNotes": [
+  {
+   "name": "kfund",
+   "kind": "exploitOnly",
+   "text": {
+    "de": "Sammlung von Funktionen auf Basis des kfd-Kernel-Exploits, kein Jailbreak. Zählt deshalb nicht als Treffer.",
+    "en": "A set of functions built on the kfd kernel exploit, not a jailbreak. It therefore does not count as a match."
+   },
+   "source": "https://github.com/wh1te4ever/kfund"
+  },
+  {
+   "name": "nathanlr",
+   "kind": "partial",
+   "text": {
+    "de": "Laut AppleDB nur ein Teil-Jailbreak mit Einschränkungen gegenüber einem vollständigen Jailbreak.",
+    "en": "According to AppleDB this is only a semi-jailbreak, with limitations compared to a full jailbreak."
+   }
+  }
+ ],
+ "tweakTools": [
+  {
+   "id": "cyanide-terminus",
+   "name": "Cyanide Terminus",
+   "developer": "kolbicz",
+   "url": "https://github.com/kolbicz/Cyanide-terminus",
+   "matrixURL": "https://raw.githubusercontent.com/kolbicz/Cyanide-terminus/HEAD/SUPPORT-MATRIX.md",
+   "text": {
+    "de": "Wendet ausgewählte SpringBoard-Tweaks über den Terminus-Kernel-Exploit an. Die meisten halten nur bis zum nächsten Respring oder Neustart. Sileo und normale Tweak-Pakete gibt es damit nicht. Der Entwickler nennt es eine frühe Beta.",
+    "en": "Applies selected SpringBoard tweaks through the Terminus kernel exploit. Most last only until the next respring or restart. Sileo and regular tweak packages are not available. The developer calls it an early beta."
+   },
+   "date": "2026-12-30",
+   "targets": [
+    {
+     "device": "iPhone12,1",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone13,1",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone16,1",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,1",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,1",
+     "build": "24A437",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone13,2",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,2",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,2",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,2",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,2",
+     "build": "24A437",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone19,2",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone12,3",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone13,3",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,3",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,3",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,3",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,3",
+     "build": "24A437",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone19,3",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone13,4",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,4",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,4",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,4",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,4",
+     "build": "24A437",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone12,5",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,5",
+     "build": "24A437",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone15,5",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,5",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,5",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,6",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,7",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone19,7",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone12,8",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,8",
+     "build": "24A437",
+     "level": "untested"
+    },
+    {
+     "device": "iPad13,17",
+     "build": "24A437",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPad13,1",
+     "build": "24A437",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad16,1",
+     "build": "24A437",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad17,1",
+     "build": "24A437",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad14,3",
+     "build": "24A437",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad15,3",
+     "build": "24A437",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad13,5",
+     "build": "24A437",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad16,5",
+     "build": "24A437",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad13,16",
+     "build": "24A437",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone12,1",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone13,1",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone16,1",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,1",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,1",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone13,2",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,2",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,2",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,2",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,2",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone13,3",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,3",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,3",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,3",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,3",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone13,4",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,4",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,4",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,4",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,4",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,5",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,5",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,5",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,5",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,6",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,7",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,8",
+     "build": "24A435",
+     "level": "untested"
+    },
+    {
+     "device": "iPad14,8",
+     "build": "24A435",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone12,1",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone13,1",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone16,1",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone17,1",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,1",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone13,2",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone14,2",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,2",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone17,2",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone18,2",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone19,2",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone12,3",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone13,3",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone14,3",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone15,3",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,3",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,3",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone19,3",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone13,4",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone14,4",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,4",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,4",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,4",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone12,5",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,5",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,5",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,5",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,5",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,6",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,7",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone19,7",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone12,8",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,8",
+     "build": "24A446",
+     "level": "untested"
+    },
+    {
+     "device": "iPad13,17",
+     "build": "24A446",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPad12,1",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad14,1",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad17,1",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad16,3",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad13,4",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad14,4",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad14,5",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad13,6",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad16,6",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad15,7",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad13,8",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad14,8",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad13,16",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad13,18",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24A94232",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24A94425",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone12,1",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone16,1",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,1",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,1",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,2",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,2",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "24B119",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone17,2",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,2",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone19,2",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone12,3",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,3",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,3",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,3",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,3",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone19,3",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,4",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,4",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,4",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,4",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone12,5",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,5",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,5",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,5",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,5",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,6",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,7",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone19,7",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone12,8",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,8",
+     "build": "24B119",
+     "level": "untested"
+    },
+    {
+     "device": "iPad13,1",
+     "build": "24B119",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone13,1",
+     "build": "24B119",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone13,2",
+     "build": "24B119",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone13,3",
+     "build": "24B119",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone13,4",
+     "build": "24B119",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad15,7",
+     "build": "24B119",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24B91020",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "24B115",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone17,2",
+     "build": "24B115",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone12,1",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone16,1",
+     "build": "24B156",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone17,1",
+     "build": "24B156",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone18,1",
+     "build": "24B156",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone14,2",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,2",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "24B156",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone17,2",
+     "build": "24B156",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone18,2",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone19,2",
+     "build": "24B156",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone12,3",
+     "build": "24B156",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone14,3",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,3",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,3",
+     "build": "24B156",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone18,3",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone19,3",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,4",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,4",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,4",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,4",
+     "build": "24B156",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone12,5",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,5",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone15,5",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone17,5",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone18,5",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,6",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,7",
+     "build": "24B156",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone19,7",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone12,8",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone14,8",
+     "build": "24B156",
+     "level": "untested"
+    },
+    {
+     "device": "iPad12,1",
+     "build": "24B156",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad16,1",
+     "build": "24B156",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad17,1",
+     "build": "24B156",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone13,1",
+     "build": "24B156",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone13,2",
+     "build": "24B156",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad16,3",
+     "build": "24B156",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone13,3",
+     "build": "24B156",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad17,4",
+     "build": "24B156",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone13,4",
+     "build": "24B156",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad15,7",
+     "build": "24B156",
+     "level": "experimental"
+    },
+    {
+     "device": "iPad13,18",
+     "build": "24B156",
+     "level": "experimental"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24B91034",
+     "level": "untested"
+    }
+   ]
+  },
+  {
+   "id": "cyanide",
+   "name": "Cyanide 1.x",
+   "developer": "kolbicz",
+   "url": "https://github.com/kolbicz/Cyanide",
+   "text": {
+    "de": "Wendet ausgewählte SpringBoard-Tweaks über einen Kernel-Exploit an. Die meisten halten nur bis zum nächsten Respring oder Neustart. Sileo und normale Tweak-Pakete gibt es damit nicht.",
+    "en": "Applies selected SpringBoard tweaks through a kernel exploit. Most last only until the next respring or restart. Sileo and regular tweak packages are not available."
+   },
+   "date": "2026-12-30",
+   "ranges": [
+    {
+     "minVersion": "17.0",
+     "maxVersion": "18.7.1"
+    },
+    {
+     "minVersion": "26.0",
+     "maxVersion": "26.0.1"
+    }
+   ],
+   "maxA": 18,
+   "maxM": 4
+  }
+ ],
+ "wiki": {
+  "name": "The Apple Wiki",
+  "url": "https://theapplewiki.com/wiki/Jailbreak/",
+  "versions": [
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   26,
+   27
+  ]
+ }
+}
