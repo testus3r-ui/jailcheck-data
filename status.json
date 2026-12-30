@@ -247,8 +247,8 @@
     {
      "name": "Kernel",
      "role": {
-      "de": "Zugriff auf den Kern des Systems.",
-      "en": "Access to the core of the system."
+      "de": "Lese- und Schreibzugriff auf den Kern des Systems.",
+      "en": "Read and write access to the core of the system."
      },
      "chips": {},
      "state": "documented",
