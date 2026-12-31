@@ -18,11 +18,13 @@ var Texts = (function () {
     "Ablauf und Risiken": "Steps and risks",
     "Aktuelle Version: %@": "Latest version: %@",
     "Alle Angaben sind ohne Gewähr. Sie stammen aus AppleDB, der NVD und der eigenen Statusdatei und können veraltet oder falsch sein.": "All information is provided without warranty. It comes from AppleDB, the NVD and JailCheck’s own status file and may be outdated or wrong.",
+    "Alle bekannten Jailbreaks und wofür sie gemacht sind. Der Balken zeigt die unterstützten iOS-Versionen.": "All known jailbreaks and what they are made for. The bar shows the supported iOS versions.",
     "Alle Firmwares brauchst du nur, wenn eine neue Beta fehlt. Neue veröffentlichte Versionen kommen von selbst dazu.": "You only need all firmwares if a new beta is missing. New public versions are added automatically.",
     "Alle Firmwares laden (3,4 MB)": "Load all firmwares (3.4 MB)",
     "Alle Tools": "All tools",
-    "Alle Versionen": "All versions",
+    "Alle": "All",
     "Alles aktualisieren": "Update everything",
+    "Anderes Gerät": "Different device",
     "Angaben des Entwicklers %@, nicht unabhängig geprüft. Stand: %@": "Claims by the developer %@, not independently verified. As of: %@",
     "Anleitung befolgen": "Follow the guide",
     "Anleitung: %@": "Guide: %@",
@@ -48,8 +50,6 @@ var Texts = (function () {
     "Belege: %@": "Evidence: %@",
     "Belegt": "Documented",
     "Betas und unveröffentlichte Builds": "Betas and unreleased builds",
-    "Bitte auswählen": "Please select",
-    "Chip: %@": "Chip: %@",
     "CVE-Nummern": "CVE numbers",
     "Darstellung": "Appearance and language",
     "Das kann sich ändern. Schau später noch einmal vorbei.": "This can change. Check back later.",
@@ -80,6 +80,7 @@ var Texts = (function () {
     "Erneut prüfen": "Check again",
     "Erneut versuchen": "Try again",
     "Erscheinungsbild": "Appearance",
+    "Fahr über die Balken oder tippe auf eine Stelle.": "Move over the bars or tap anywhere on them.",
     "Fehler in den Daten sind möglich.": "The data may contain errors.",
     "Für diese Kombination verlinkt AppleDB keine Anleitung.": "AppleDB links no guide for this combination.",
     "Für einen Jailbreak reicht Kernel-Zugriff allein nicht. Hier steht, was für diesen Chip belegt ist.": "Kernel access alone isn’t enough for a jailbreak. This shows what is documented for this chip.",
@@ -90,12 +91,12 @@ var Texts = (function () {
     "Gegenlesen": "Cross-Check",
     "Gerät oder Build lassen sich nicht sicher bestimmen. Wähle beides manuell aus.": "The device or build can’t be determined reliably. Select both manually.",
     "Gerät suchen": "Search devices",
-    "Gerät": "Device",
     "Geräte": "Devices",
     "Gespeicherte Daten löschen": "Delete saved data",
     "Haftungsausschluss": "Disclaimer",
     "Hell": "Light",
     "Hinweis von AppleDB (englisch)": "Note from AppleDB",
+    "Hinweise": "Notes",
     "Impressum": "Legal notice",
     "In Entwicklung": "In development",
     "In iOS %@ geschlossene Kernel-Lücken: %lld, darunter %@": "Kernel vulnerabilities fixed in iOS %@: %lld, including %@",
@@ -104,13 +105,15 @@ var Texts = (function () {
     "In iOS %@ von Apple geschlossene Kernel-Lücken: %lld. Liste unten.": "Kernel vulnerabilities fixed by Apple in iOS %@: %lld. See the list below.",
     "iOS %@ bis %@": "iOS %1$@ to %2$@",
     "iPhone, iPad und iOS sind Marken ihrer jeweiligen Inhaber.": "iPhone, iPad and iOS are trademarks of their respective owners.",
-    "Ist für dein iPhone oder iPad ein öffentlicher Jailbreak bekannt? Wähle Gerät und Version einmal aus. Danach prüft die Seite bei jedem Öffnen automatisch.": "Is a public jailbreak known for your iPhone or iPad? Select your device and version once. After that, the site checks automatically every time you open it.",
     "Jailbreak verfügbar": "Jailbreak available",
     "Jailbreakbar": "Jailbreakable",
     "JailCheck hat kein Konto, kein Tracking und keine Werbung und setzt keine Cookies.": "JailCheck has no account, no tracking and no ads, and sets no cookies.",
     "JailCheck informiert nur, enthält keine Exploits und steht in keiner Verbindung zu Apple.": "JailCheck only provides information, contains no exploits and is not affiliated with Apple.",
     "JailCheck informiert nur. Die Seite enthält keine Exploits, führt keinen Jailbreak aus und lädt keine IPAs.": "JailCheck only provides information. The site contains no exploits, runs no jailbreak and downloads no IPAs.",
     "Jede Gruppe gilt für sich. Ob dein Gerät mit deinem Build passt, zeigt „Prüfen“.": "Each group stands on its own. Use “Check” to see whether your device and build match.",
+    "Jedes Gerät prüfen": "Check any device",
+    "Jedes Gerät, jede Version": "Every device, every version",
+    "Kannst du dein iPhone jailbreaken?": "Can you jailbreak your iPhone?",
     "Kein Jailbreak": "Not a jailbreak",
     "Kein vollständiger Jailbreak. Einzelne Tweaks laufen aber über einen Kernel-Exploit. Tester haben das für dieses Modell und diese Version bestätigt.": "Not a full jailbreak, but individual tweaks work through a kernel exploit. Testers have confirmed this for this model and version.",
     "Kein vollständiger Jailbreak. Für einzelne Tweaks führt ein Entwickler diese Kombination als unterstützt. Bestätigt ist sie nicht.": "Not a full jailbreak. A developer lists this combination as supported for individual tweaks. It is not confirmed.",
@@ -120,16 +123,19 @@ var Texts = (function () {
     "Kompatibilität prüfen": "Check compatibility",
     "Laut Entwickler unterstützt, nicht bestätigt": "Supported according to the developer, not confirmed",
     "Lizenz von AppleDB": "AppleDB license",
+    "Mein Gerät hat %@": "My device has %@",
     "Mein Gerät zuletzt geprüft": "My device last checked",
     "Mein Gerät": "My device",
     "Modell außerhalb der USA": "Model outside the US",
-    "Mögliche Ergebnisse": "Possible results",
     "Nach einem Neustart ist der Jailbreak inaktiv. Du aktivierst ihn direkt am Gerät wieder, ohne Computer.": "The jailbreak is inactive after a restart. You reactivate it on the device itself, without a computer.",
     "Nach einem Neustart läuft das Gerät normal, aber ohne Jailbreak. Zum Aktivieren brauchst du einen Computer.": "After a restart the device works normally, but without the jailbreak. You need a computer to reactivate it.",
     "Nach jedem Neustart brauchst du einen Computer, damit das Gerät wieder vollständig startet.": "After every restart you need a computer for the device to boot fully.",
+    "Name des Tools": "Name of the tool",
     "Name, Modellkennung oder Chip": "Name, model identifier or chip",
     "Neu seit deinem letzten Besuch": "New since your last visit",
     "Neuer Stand bei Schutzschichten": "Protection layers updated",
+    "Neuere Version": "Newer version",
+    "Neueste zuerst": "Newest first",
     "Neuigkeiten": "News",
     "Nicht alle Quellen waren erreichbar oder lesbar. Dort gilt der letzte Stand.": "Not all sources could be reached or read. The last known data is used there.",
     "Nicht bekannt": "Not known",
@@ -156,10 +162,11 @@ var Texts = (function () {
     "Sichere dein Gerät vollständig in iCloud oder auf einem Computer.": "Back up your whole device to iCloud or a computer.",
     "Sicherheit: Ein Jailbreak schwächt Schutzfunktionen von iOS.": "Security: A jailbreak weakens iOS protections.",
     "So geht’s": "How it works",
-    "Speichern und prüfen": "Save and check",
+    "Sortierung": "Order",
     "Sprache": "Language",
     "Stand: %@": "As of %@",
     "Stimmt noch": "Still correct",
+    "Such dein Gerät und stell deine Version ein. Das Ergebnis siehst du sofort, und beim nächsten Besuch prüft die Seite von selbst.": "Find your device and set your version. You see the result right away, and on your next visit the site checks by itself.",
     "Teil-Jailbreak verfügbar": "Partial jailbreak available",
     "Teil-Jailbreak": "Partial jailbreak",
     "Teilweise belegt": "Partly documented",
@@ -198,6 +205,8 @@ var Texts = (function () {
     "Zu iOS %@ liegen in der Datenbank noch keine Angaben vor.": "The database has no information about iOS %@ yet.",
     "Zuletzt abgeglichen": "Last synced",
     "Zuletzt aktualisiert: %@": "Last updated: %@",
+    "Zum Beispiel vor einem Kauf: Such ein Modell und zieh den Regler über die Versionen.": "Before you buy one, for example: find a model and drag the slider across the versions.",
+    "Ältere Version": "Older version",
     "Ändern": "Change"
   };
 
@@ -222,7 +231,11 @@ var Texts = (function () {
     const isDark = theme === "dark" || (theme === "system" && dark.matches);
     document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
     document.documentElement.lang = language();
+    if (document.body) tint();
   }
+
+  /** Older Safari versions and Android colour the bar of the browser with this entry, like the top of the page. */
+  function tint() { document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).getPropertyValue("--head").trim(); }
 
   /** Placeholders are the same as in the app: %@ and %lld in order, or %1$@ with a position. */
   function t(key) {
@@ -237,7 +250,7 @@ var Texts = (function () {
   if (dark.addEventListener) dark.addEventListener("change", apply); else dark.addListener(apply);
 
   return {
-    t: t, language: language,
+    t: t, language: language, tint: tint,
     choice: function () { return choice; }, setLanguage: function (value) { choice = value; save("language", value); apply(); },
     theme: function () { return theme; }, setTheme: function (value) { theme = value; save("theme", value); apply(); }
   };

@@ -8,13 +8,13 @@ This repository contains the website and the status data used by the website and
 
 ## Website
 
-Plain HTML, CSS and JavaScript. No build step, no external libraries, no cookies, no tracking. Visitors select their device and version once. The browser then loads the complete lists and compares them itself. The device and build are not sent anywhere.
+Plain HTML, CSS and JavaScript. No build step, no external libraries, no cookies, no tracking. Visitors pick their device, drag a slider across its versions and see the result change at once. The browser loads the complete lists and compares them itself. The device and build are not sent anywhere.
 
 | File | Purpose |
 | --- | --- |
 | `index.html`, `style.css` | Page frame, colours and layout |
 | `texts.js` | English and German texts, light and dark appearance |
-| `icons.js` | Symbols |
+| `icons.js` | Symbols and the drawn devices |
 | `logic.js` | Rules for the assessment, the same as in the app |
 | `app.js` | Loading, storage and pages |
 | `status.json` | Status data, see below |
@@ -25,6 +25,13 @@ Plain HTML, CSS and JavaScript. No build step, no external libraries, no cookies
 - **Preview:** run `python3 -m http.server` in this folder and open `http://localhost:8000`.
 - **After changing a script or `style.css`:** raise the number after `?v=` in `index.html`, so that browsers load the new version.
 - **A few times a year:** run `python3 tools/update_data.py`. Current data is loaded automatically, but fresh copies make the first visit faster.
+
+### Design
+
+- **Colour is the answer.** The top of the page takes the colour of the result, and every chart uses the same colours: green for jailbreakable, blue for tweaks, light blue for tweaks without confirmation, yellow for in development, red for not jailbreakable.
+- **The colours are checked.** The smallest difference between two of them (ΔE in OKLab × 100) is 17.7 with normal vision, 9.3 with red-green blindness and 8.1 with blue-yellow blindness. Text on them has a contrast of at least 7:1, the labels on the drawn devices at least 5:1. Each result also has a word and a symbol, so colour is never the only hint. Check again after changing a colour in `style.css`.
+- **Fonts** are the ones already installed on the device. Nothing is loaded from other servers.
+- **Symbols and devices** are drawn in `icons.js`. Please do not add SF Symbols or the Apple logo.
 
 ### Data sources
 

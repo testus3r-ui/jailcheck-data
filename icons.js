@@ -1,6 +1,6 @@
 "use strict";
 /*
- * Own simple line drawings on a 24 by 24 grid, one path each. Symbols from Apple must not be used on websites.
+ * Own drawings: symbols on a 24 by 24 grid and the back of a device. Symbols from Apple must not be used on websites.
  * They only decorate: the same information is always there as text too.
  */
 const Icons = (function () {
@@ -8,7 +8,6 @@ const Icons = (function () {
   const PHONE = "M8.5 2.5h7A1.5 1.5 0 0 1 17 4v16a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 20V4a1.5 1.5 0 0 1 1.5-1.5z";
   const CIRCLE = "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z";
   const PATHS = {
-    logo: PHONE + "M9.6 12.2l1.8 1.8 3.2-3.9",
     phone: PHONE + "M11 18.5h2",
     tablet: "M6 3h12a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 18 21H6a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 6 3zM11 18h2",
     chip: "M8 6.5h8A1.5 1.5 0 0 1 17.5 8v8a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 16V8A1.5 1.5 0 0 1 8 6.5zM9.5 3v3.5M14.5 3v3.5M9.5 17.5V21M14.5 17.5V21M3 9.5h3.5M3 14.5h3.5M17.5 9.5H21M17.5 14.5H21",
@@ -45,25 +44,117 @@ const Icons = (function () {
     download: "M12 4v11.5M7.5 11l4.5 4.5 4.5-4.5M4.5 20h15",
     trash: "M4 6.5h16M9 6.5V4h6v2.5M6 6.5l1 14h10l1-14M10 10.5v6M14 10.5v6",
     bookmark: "M7 3.5h10a1 1 0 0 1 1 1V21l-6-4.5L6 21V4.5a1 1 0 0 1 1-1z",
-    back: "M19.5 12H5M11 6l-6 6 6 6"
+    back: "M19.5 12H5M11 6l-6 6 6 6",
+    older: "M14.5 5.5L8 12l6.5 6.5",
+    newer: "M9.5 5.5L16 12l-6.5 6.5"
   };
   /** Areas that are filled in addition to the outline. */
   const FILLED = { partial: "M12 3a9 9 0 0 0 0 18z" };
 
-  function icon(name) {
-    const space = "http://www.w3.org/2000/svg", image = document.createElementNS(space, "svg");
-    image.setAttribute("class", "icon");
-    image.setAttribute("viewBox", "0 0 24 24");
-    image.setAttribute("aria-hidden", "true");
-    [PATHS[name], FILLED[name]].forEach(function (drawing, index) {
-      if (!drawing) return;
-      const path = document.createElementNS(space, "path");
-      path.setAttribute("d", drawing);
-      if (index) path.setAttribute("fill", "currentColor");
-      image.appendChild(path);
-    });
-    return image;
+  /**
+   * Cameras on a back that is 290 wide. Plate: x, y, width, height, corner. Lenses and flash: x, y, radius.
+   * Only the arrangement is shown, that is how people recognise their device.
+   */
+  const CAMERAS = {
+    none: {},
+    one: { lenses: [[48, 48, 16]], flash: [86, 48, 6] },
+    twoAcross: { plate: [22, 25, 94, 46, 23], lenses: [[46, 48, 16], [92, 48, 16]], flash: [136, 48, 7] },
+    twoDown: { plate: [25, 24, 46, 112, 23], lenses: [[48, 48, 16], [48, 112, 16]], flash: [48, 80, 5] },
+    square: { plate: [18, 18, 116, 116, 32], lenses: [[50, 48, 21], [50, 104, 21]], flash: [104, 76, 8] },
+    diagonal: { plate: [18, 18, 116, 116, 32], lenses: [[50, 50, 22], [102, 102, 22]], flash: [104, 48, 7] },
+    three: { plate: [16, 16, 130, 130, 36], lenses: [[52, 52, 23], [52, 110, 23], [108, 81, 23]], flash: [110, 38, 7], sensor: [110, 124, 7] },
+    pill: { plate: [22, 20, 56, 126, 28], lenses: [[50, 50, 21], [50, 116, 21]], flash: [102, 50, 8] },
+    barOne: { plate: [12, 14, 266, 70, 35], lenses: [[50, 49, 23]], flash: [242, 49, 8] },
+    barTwo: { plate: [12, 14, 266, 70, 35], lenses: [[50, 49, 23], [108, 49, 23]], flash: [242, 49, 8] },
+    barThree: { plate: [12, 14, 266, 124, 40], lenses: [[52, 50, 22], [52, 104, 22], [106, 77, 22]], flash: [242, 46, 8], sensor: [242, 108, 8] }
+  };
+
+  function cameraFor(name) {
+    if (/^iPad/.test(name)) return name === "iPad" ? "none" : /Pro 11-inch.*\((2nd|3rd|4th)|Pro 12\.9-inch.*\((4th|5th|6th)|Pro .*\(M\d/.test(name) ? "square" : "one";
+    if (/^iPod/.test(name)) return /\((1st|2nd|3rd)/.test(name) ? "none" : "one";
+    if (/Duo/.test(name)) return "barTwo";
+    if (/Air/.test(name)) return "barOne";
+    if (/1[1-6] Pro/.test(name)) return "three";
+    if (/Pro/.test(name)) return "barThree";
+    if (/1[12]( mini)?$/.test(name)) return "square";
+    if (/1[345]( mini| Plus)?$/.test(name)) return "diagonal";
+    if (/1[67]( Plus)?$/.test(name)) return "pill";
+    if (/ X( |S|$)/.test(name)) return "twoDown";
+    return /[78] Plus/.test(name) ? "twoAcross" : "one";
   }
 
-  return { icon: icon, names: Object.keys(PATHS) };
+  const SPACE = "http://www.w3.org/2000/svg";
+
+  function shape(tag, attributes, children) {
+    const node = document.createElementNS(SPACE, tag);
+    Object.keys(attributes).forEach(function (name) { node.setAttribute(name, attributes[name]); });
+    (children || []).forEach(function (child) { node.appendChild(child); });
+    return node;
+  }
+
+  function icon(name) {
+    return shape("svg", { "class": "icon", viewBox: "0 0 24 24", "aria-hidden": "true" },
+      [shape("path", { d: PATHS[name] })].concat(FILLED[name] ? [shape("path", { d: FILLED[name], fill: "currentColor" })] : []));
+  }
+
+  function circle(spot, style) { return shape("circle", { "class": style, cx: spot[0], cy: spot[1], r: spot[2] }); }
+  function plate(area, style) { return shape("rect", { "class": style, x: area[0], y: area[1], width: area[2], height: area[3], rx: area[4] }); }
+
+  /** A padlock whose shackle can open. The right leg is long and disappears behind the body. */
+  function padlock() {
+    return shape("g", { "class": "lock" }, [
+      shape("path", { "class": "shackle", d: "M7.8 12V7.7a4.2 4.2 0 0 1 8.4 0V15" }),
+      shape("rect", { x: 4.2, y: 10.6, width: 15.6, height: 11, rx: 2.6 }),
+      shape("path", { "class": "hole", d: "M12 14.7v2.8" })
+    ]);
+  }
+
+  /** The lock alone, for the name of the site. */
+  function logo() { return shape("svg", { "class": "logo", viewBox: "2 1 20 22", "aria-hidden": "true" }, [padlock()]); }
+
+  /** Back of a device in the colour of the result, with the symbol of the result in the middle. */
+  function device() {
+    const shadow = shape("rect", { "class": "shadow" }), shell = shape("rect", { "class": "shell" }), rim = shape("rect", { "class": "rim" }), camera = shape("g", {}), lock = padlock(), mark = shape("path", { "class": "mark" });
+    const sign = shape("svg", { width: 120, height: 120, viewBox: "0 0 24 24", overflow: "visible" }, [lock, mark]), print = shape("g", {});
+    const node = shape("svg", { "aria-hidden": "true" }, [shadow, shell, rim, camera, sign, print]);
+
+    function area(rect, x, y, width, height, corner) {
+      rect.setAttribute("x", x); rect.setAttribute("y", y); rect.setAttribute("width", width); rect.setAttribute("height", height); rect.setAttribute("rx", corner);
+    }
+
+    /** `tone` is the colour class from style.css, `symbol` one of the names above, `lines` are printed below it. */
+    function set(name, tone, symbol, lines) {
+      const isTablet = /^iPad/.test(name), width = isTablet ? 430 : 290, corner = isTablet ? 30 : /iPhone( 3G| 3GS| 4| 4S| 5| 5s| SE \(1st|$)( |$|\()/.test(name) ? 36 : 54, parts = CAMERAS[cameraFor(name)];
+      node.setAttribute("class", "back " + (isTablet ? "tablet " : "") + tone);
+      node.setAttribute("viewBox", "-6 -6 " + (width + 34) + " 620");
+      area(shadow, 18, 18, width, 600, corner);
+      area(shell, 0, 0, width, 600, corner);
+      area(rim, 4, 4, width - 8, 592, corner - 4);
+      camera.textContent = print.textContent = "";
+      if (parts.plate) camera.appendChild(plate(parts.plate, "plate"));
+      (parts.lenses || []).forEach(function (spot) {
+        camera.appendChild(circle(spot, "lens"));
+        camera.appendChild(circle([spot[0], spot[1], spot[2] * .52], "glass"));
+        camera.appendChild(circle([spot[0] - spot[2] * .2, spot[1] - spot[2] * .22, spot[2] * .16], "glint"));
+      });
+      if (parts.flash) camera.appendChild(circle(parts.flash, "flash"));
+      if (parts.sensor) camera.appendChild(circle(parts.sensor, "lens"));
+      const hasLock = symbol === "lock" || symbol === "unlock";
+      lock.setAttribute("class", "lock" + (symbol === "unlock" ? " open" : ""));
+      lock.setAttribute("display", hasLock ? "inline" : "none");
+      mark.setAttribute("display", hasLock ? "none" : "inline");
+      if (!hasLock) mark.setAttribute("d", PATHS[symbol]);
+      sign.setAttribute("x", width / 2 - 60);
+      sign.setAttribute("y", 172);
+      lines.forEach(function (line, index) {
+        const text = shape("text", { x: width / 2, y: 336 + 35 * index, "text-anchor": "middle" });
+        text.textContent = line;
+        print.appendChild(text);
+      });
+    }
+
+    return { node: node, set: set };
+  }
+
+  return { icon: icon, logo: logo, device: device, names: Object.keys(PATHS) };
 })();

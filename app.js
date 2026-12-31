@@ -9,9 +9,8 @@
   const MINUTE = 60000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
   const L = Logic, t = Texts.t, icon = Icons.icon;
 
-  /** Symbol for each result and colour for each type of jailbreak. The colours themselves are in style.css. */
-  const SIGNS = { jailbreakable: "unlock", tweaks: "brush", inDevelopment: "hammer", notJailbreakable: "lock", unknown: "question" };
-  const TONES = { untethered: "green", "semi-untethered": "teal", "semi-tethered": "orange", tethered: "red" };
+  /** Symbol for each result. The colours with the same names are in style.css. */
+  const SIGNS = { jailbreakable: "unlock", tweaks: "brush", maybe: "brush", inDevelopment: "hammer", notJailbreakable: "lock", unknown: "question", busy: "lock" };
 
   // ---------- Storage in this browser. It may be blocked or full, then everything lasts until the page is closed.
 
@@ -34,8 +33,13 @@
     devices: [], byId: {}, firmwares: [], byBuild: {}, tools: [], cves: [], notes: {},
     rawStatus: null, status: null, tables: {}, imprint: "",
     dates: {}, lookup: null, isSyncing: false, syncFailed: false,
-    search: "", news: []
+    search: "", type: "", sort: "version", family: "iPhone", news: [],
+    /** Goes up whenever a list changes, so strips and charts are calculated again. */
+    revision: 0
   };
+
+  /** The page that is open, with hooks for data that arrives later. */
+  const current = { path: null };
 
   // ---------- Loading
 
@@ -92,6 +96,7 @@
   function setDevices(file) {
     state.devices = file.payload.map(L.device).filter(Boolean);
     state.dates.devices = file.fetchedAt;
+    state.revision += 1;
     state.byId = {};
     state.devices.forEach(function (device) {
       device.ids.forEach(function (id) { if (!state.byId[id]) state.byId[id] = device; });
@@ -112,6 +117,7 @@
       if (item.notes) state.notes[item.version] = item.notes;
     });
     state.knownFirmwares = seen;
+    state.revision += 1;
     state.byBuild = {};
     state.firmwares.forEach(function (item) { if (!state.byBuild[item.build]) state.byBuild[item.build] = item.version; });
   }
@@ -119,6 +125,7 @@
   function setTools(file) {
     state.tools = L.tools(file.payload);
     state.dates.tools = file.fetchedAt;
+    state.revision += 1;
   }
 
   /** A mistake in status.json must not break the site. Then the last valid file is used. */
@@ -135,7 +142,10 @@
     state.rawStatus = !bundled || (saved && saved.updated >= bundled.updated) ? saved : bundled;
   }
 
-  function applyTables() { state.status = L.withTables(state.rawStatus, state.tables); }
+  function applyTables() {
+    state.status = L.withTables(state.rawStatus, state.tables);
+    state.revision += 1;
+  }
 
   /** Asks AppleDB for the current list. The comparison with the device happens here in the browser. */
   async function refreshTools(force) {
@@ -349,15 +359,17 @@
   function clear(node) { node.textContent = ""; return node; }
   function p(text, style) { return el("p", { class: style }, text); }
   function heading(tag, symbol, ...content) { return el(tag, null, icon(symbol), content); }
-  function box(...content) { return el("section", { class: "box" }, content); }
-  function warning(text) { return el("p", { class: "hint orange" }, icon("warning"), text); }
-  function sign(symbol) { return el("span", { class: "sign" }, icon(symbol)); }
+  /** Heading on the left, everything else on the right. */
+  function box(title, ...content) { return el("section", { class: "box" }, title, el("div", { class: "text" }, content)); }
+  function warning(text) { return el("p", { class: "hint" }, icon("warning"), text); }
   function list(items) { return el("ul", null, items.map(function (item) { return el("li", null, item); })); }
   /** Each item is a symbol and its content. */
-  function symbolList(items, tone) { return el("ul", { class: "symbols " + (tone || "") }, items.map(function (item) { return el("li", null, icon(item[0]), item[1]); })); }
-  function button(symbol, title, action, isDisabled) { return el("button", { type: "button", onclick: action, disabled: isDisabled }, icon(symbol), title); }
+  function symbolList(items, style) { return el("ul", { class: "symbols " + (style || "") }, items.map(function (item) { return el("li", null, icon(item[0]), item[1]); })); }
+  function button(symbol, title, action, style, isDisabled) { return el("button", { type: "button", class: style, onclick: action, disabled: isDisabled }, icon(symbol), title); }
   /** Without corrections, otherwise an iPhone turns "XR" into an ordinary word. */
-  function searchField(attributes) { return el("input", Object.assign({ type: "search", id: "search", autocomplete: "off", autocorrect: "off", autocapitalize: "off", spellcheck: "false" }, attributes)); }
+  function searchField(attributes) { return el("input", Object.assign({ type: "search", id: "search", autocomplete: "off", autocorrect: "off", autocapitalize: "off", spellcheck: "false", enterkeyhint: "search" }, attributes)); }
+  /** Positions are set one by one, because the security policy forbids style attributes. */
+  function place(node, left, width) { node.style.left = left * 100 + "%"; if (width != null) node.style.width = width * 100 + "%"; return node; }
   function updated(date) { return el("p", { class: "muted" }, icon("clock"), t("Zuletzt aktualisiert: %@", stamp(date))); }
 
   /** Links to other sites show their domain, so it is clear where they lead before they are opened. */
@@ -390,10 +402,14 @@
 
   function local(text) { return Texts.language() === "de" ? text.de : text.en; }
 
-  function matches(search, values) {
+  /**
+   * Every word must appear somewhere, in any order: "pro 13" also finds the iPhone 13 Pro. Plain numbers must begin a number
+   * in the name: "5" is not the iPhone 15, and "13" is not the iPhone 12 Pro, although that is called iPhone13,3 inside.
+   */
+  function matches(search, name, others) {
     function plain(text) { return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
-    const wanted = plain(search.trim());
-    return !wanted || values.some(function (value) { return value && plain(value).indexOf(wanted) >= 0; });
+    const title = " " + plain(name), all = plain([name].concat(others).join(" "));
+    return plain(search).split(/\s+/).every(function (word) { return /^\d+$/.test(word) ? new RegExp("\\D" + word).test(title) : all.indexOf(word) >= 0; });
   }
 
   // ---------- Words for the results, same as in the app
@@ -430,14 +446,15 @@
           : hasConfirmed(result) ? t("Kein vollständiger Jailbreak. Einzelne Tweaks laufen aber über einen Kernel-Exploit. Tester haben das für dieses Modell und diese Version bestätigt.")
             : t("Kein vollständiger Jailbreak. Für einzelne Tweaks führt ein Entwickler diese Kombination als unterstützt. Bestätigt ist sie nicht.");
       case "inDevelopment": return t("AppleDB nennt noch keinen Jailbreak, aber es gibt eine Entwicklung, die deine Version betrifft.");
-      case "notJailbreakable": return t("Derzeit kein öffentlicher Jailbreak bekannt");
+      case "notJailbreakable": return t("Derzeit kein öffentlicher Jailbreak bekannt") + ".";
       default: return reasonText(result.reason, result.code);
     }
   }
 
   function kindTitle(kind) { return kind === "unspecified" ? t("Typ nicht angegeben") : kind[0].toUpperCase() + kind.slice(1); }
 
-  function kindTag(kind) { return el("span", { class: "tag " + (TONES[kind] || "gray") }, kindTitle(kind)); }
+  /** A tool that only provides an exploit has no type. */
+  function toolTag(tool) { return el("span", { class: "tag" }, L.isExploitOnly(state.status, tool.name) ? t("Kein Jailbreak") : kindTitle(L.kind(tool.type))); }
 
   function kindText(kind) {
     switch (kind) {
@@ -484,63 +501,233 @@
   /** Major and minor number, "27.3.1" becomes "27.3". */
   function release(version) { const value = L.version(version); return value ? value.parts.concat(0).slice(0, 2).join(".") : null; }
 
-  function deviceLabel(device) {
-    const region = device.region === "US" ? t("US-Modell") : device.region === "Global" ? t("Modell außerhalb der USA") : null;
-    return device.displayName + (region ? " (" + region + ")" : "") + (device.displayName === device.id ? "" : " · " + device.id);
+  // ---------- Results for every version
+
+  /** Colour of a result. Tweaks that nobody has confirmed yet are paler. */
+  function toneOf(result) { return result.kind === "tweaks" && !result.tools.length && !hasConfirmed(result) ? "maybe" : result.kind; }
+
+  const outlooks = {};
+
+  /** All versions of a device from old to new with their results, from the lists that are already loaded. */
+  function outlook(id, withBetas) {
+    const key = id + (withBetas ? "+" : ""), known = outlooks[key];
+    if (known && known.revision === state.revision && known.language === Texts.language()) return known.items;
+    const items = L.firmwaresFor(state.firmwares, id, withBetas).reverse().map(function (firmware) {
+      const query = Object.assign(L.query(state.byId[id], firmware), { device: id });
+      const result = L.evaluate(L.compatible(state.tools, state.firmwares, id, firmware), "notFound", query, state.status);
+      return { firmware: firmware, version: query.osVersion, tone: toneOf(result), title: statusTitle(result) };
+    });
+    outlooks[key] = { revision: state.revision, language: Texts.language(), items: items };
+    return items;
   }
 
-  /** Two ordinary lists for device and version. The search field only shortens the device list. */
-  function selectionForm(selected, isOwn, title, submit) {
-    const all = L.selectableDevices(state.devices), start = resolve(selected), saved = isOwn ? null : resolve(store.get("selection"));
-    const search = searchField({ placeholder: t("Name, Modellkennung oder Chip"), oninput: fillDevices });
-    const devices = el("select", { id: "device", onchange: function () { device = state.byId[devices.value] || null; fillVersions(); } });
-    const versions = el("select", { id: "version", onchange: function () { choose(versions.value); } });
-    const betas = el("input", { type: "checkbox", onchange: fillVersions }), send = el("button", { type: "submit", class: "primary" }, icon("search"), title);
-    let device = start && start.device, firmware = start && start.firmware;
-    betas.checked = Boolean(firmware) && !L.isPublicRelease(firmware);
+  /** Neighbouring versions with the same result. */
+  function runs(items) {
+    const all = [];
+    items.forEach(function (item) {
+      const last = all[all.length - 1];
+      if (last && last[0].title === item.title) last.push(item); else all.push([item]);
+    });
+    return all;
+  }
 
-    function choose(key) {
-      firmware = device && key ? findFirmware(device.id, key) : null;
-      send.disabled = !firmware;
+  /** One coloured piece per run, as wide as it has versions. */
+  function pieces(items) {
+    return runs(items).map(function (run) {
+      const piece = el("i", { class: run[0].tone });
+      piece.style.flexGrow = run.length;
+      return piece;
+    });
+  }
+
+  /** Which result applies to which versions, for example "15.0 – 16.6.1". */
+  function legend(items) {
+    const found = {};
+    runs(items).forEach(function (run) {
+      const from = run[0].firmware.version, to = run[run.length - 1].firmware.version, entry = found[run[0].title] = found[run[0].title] || { tone: run[0].tone, texts: [] };
+      entry.texts.push(from === to ? from : from + " – " + to);
+    });
+    return Object.keys(found).map(function (title) { return el("li", { class: found[title].tone }, el("strong", null, title), " ", el("span", null, found[title].texts.join(", "))); });
+  }
+
+  /** Works through a list in short steps, so the page stays responsive on old devices too. */
+  function gradually(items, work, isWanted) {
+    let index = 0;
+    (function next() {
+      const end = Date.now() + 14;
+      while (index < items.length && Date.now() < end) work(items[index++]);
+      if (index < items.length) setTimeout(function () { if (isWanted()) next(); }, 0);
+    })();
+  }
+
+  // ---------- Selection of a device
+
+  function deviceTitle(device) {
+    const region = device.region === "US" ? t("US-Modell") : device.region === "Global" ? t("Modell außerhalb der USA") : null;
+    return device.displayName + (region ? " (" + region + ")" : "");
+  }
+
+  /** Search field with suggestions. Each one shows the results for all its versions as a small strip. */
+  function finder(title, choose) {
+    const all = L.selectableDevices(state.devices), own = resolve(store.get("selection"));
+    const input = searchField({ role: "combobox", placeholder: t("Name, Modellkennung oder Chip"), "aria-expanded": "false", "aria-controls": "devices", "aria-autocomplete": "list",
+      oninput: open, onfocus: open, onclick: open, onkeydown: press, onblur: function () { setTimeout(function () { if (document.activeElement !== input) close(); }, 200); } });
+    const options = el("ul", { id: "devices", class: "options", role: "listbox", "aria-label": t("Geräte"), hidden: true, onmousedown: function (event) { event.preventDefault(); } });
+    let found = [], active = -1, round = 0;
+
+    function open() {
+      const search = input.value.trim(), strips = [], nodes = [], own_ = own && !search ? [own.device] : [], turn = ++round;
+      const hits = all.filter(function (item) { return matches(search, item.name, [item.id, item.chip]); });
+      found = [];
+      function group(name, devices) {
+        if (devices.length) nodes.push(el("li", { class: "group", role: "presentation" }, name));
+        devices.forEach(function (device) {
+          const strip = el("span", { class: "mini" }), index = found.push(device) - 1;
+          strips.push([strip, device.id]);
+          nodes.push(el("li", { id: "option" + index, role: "option", "aria-selected": "false", onclick: function () { pick(device); }, onmouseover: function () { if (active !== index) mark(index); } },
+            el("span", null, el("strong", null, deviceTitle(device)), el("small", null, device.id + (device.chip ? " · " + device.chip : ""))), strip));
+        });
+      }
+      group(t("Mein Gerät"), own_);
+      ["iPhone", "iPad", "iPod touch"].forEach(function (name) { group(name, hits.filter(function (item) { return item.family === name; })); });
+      append(clear(options), nodes.length ? nodes : [el("li", { class: "group", role: "presentation" }, t("Keine Treffer"))]);
+      options.hidden = false;
+      options.scrollTop = 0;
+      input.setAttribute("aria-expanded", "true");
+      active = -1;
+      input.removeAttribute("aria-activedescendant");
+      gradually(strips, function (item) { append(item[0], pieces(outlook(item[1]))); }, function () { return turn === round && options.isConnected; });
     }
 
-    function options(label, items) {
-      return items.length > 0 && el("optgroup", { label: label }, items.map(function (item) {
-        return item.ids ? el("option", { value: item.id }, deviceLabel(item))
-          : el("option", { value: item.key }, item.os + " " + item.version + " (" + item.build + ")" + (item.released ? " · " + day(item.released) : ""));
+    function close() {
+      options.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+      active = -1;
+    }
+
+    function pick(device) { input.value = ""; close(); input.blur(); choose(device); }
+
+    function mark(index) {
+      const old = options.querySelector("[aria-selected='true']"), node = options.querySelector("#option" + index);
+      if (old) old.setAttribute("aria-selected", "false");
+      active = index;
+      node.setAttribute("aria-selected", "true");
+      input.setAttribute("aria-activedescendant", node.id);
+    }
+
+    function press(event) {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (options.hidden) open();
+        if (!found.length) return;
+        mark(event.key === "ArrowDown" ? (active + 1) % found.length : active <= 0 ? found.length - 1 : active - 1);
+        const node = options.querySelector("#option" + active);
+        if (node.offsetTop < options.scrollTop) options.scrollTop = node.offsetTop;
+        if (node.offsetTop + node.offsetHeight > options.scrollTop + options.clientHeight) options.scrollTop = node.offsetTop + node.offsetHeight - options.clientHeight;
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        const device = found[active] || (input.value.trim() && found[0]);
+        if (device) pick(device);
+      } else if (event.key === "Escape") {
+        input.value = "";
+        close();
+      }
+    }
+
+    return el("div", { class: "finder" }, el("label", { for: "search" }, title), el("div", { class: "field" }, icon("search"), input), options);
+  }
+
+  // ---------- Selection of a version
+
+  /** As a list, step by step, or by dragging along the coloured strip. */
+  function versionPicker(id, start, isOwn, preview, commit) {
+    const device = state.byId[id], reported = isOwn && device.family === "iPhone" ? release(browserVersion()) : null;
+    const select = el("select", { id: "version", onchange: function () { show(indexOf(select.value)); commit(); } });
+    const slider = el("input", { type: "range", id: "slider", min: "0", step: "1", "aria-label": t("Version"), oninput: function () { show(Number(slider.value)); }, onchange: function () { commit(); } });
+    const track = el("div", { class: "track", "aria-hidden": "true" }), flag = el("span"), needle = el("div", { class: "needle", "aria-hidden": "true" }, flag), key = el("ul", { class: "key" });
+    const area = el("div", { class: "slider" }, track, slider, needle), betas = el("input", { type: "checkbox", id: "betas", onchange: function () { fill(); commit(); } });
+    const older = stepper("older", t("Ältere Version"), -1), newer = stepper("newer", t("Neuere Version"), 1);
+    let items = [], index = -1, touch = null;
+    betas.checked = Boolean(start) && !L.isPublicRelease(start);
+
+    function stepper(symbol, title, change) { return el("button", { type: "button", class: "step", "aria-label": title, onclick: function () { show(index + change); commit(); } }, icon(symbol)); }
+    function indexOf(wanted) { return items.findIndex(function (item) { return item.firmware.key === wanted; }); }
+    function name(item) { return item.firmware.os + " " + item.firmware.version; }
+
+    function show(next) {
+      index = Math.max(0, Math.min(items.length - 1, next));
+      const item = items[index], middle = (index + .5) / items.length;
+      slider.value = index;
+      slider.setAttribute("aria-valuetext", name(item) + " (" + item.firmware.build + "), " + item.title);
+      select.value = item.firmware.key;
+      place(needle, middle);
+      flag.textContent = item.firmware.version;
+      // The label moves along without ever leaving the strip.
+      flag.style.transform = "translateX(" + -middle * 100 + "%)";
+      older.disabled = index === 0;
+      newer.disabled = index === items.length - 1;
+      preview(item.firmware);
+    }
+
+    function options(label, group) {
+      return group.length > 0 && el("optgroup", { label: label }, group.map(function (item) {
+        return el("option", { value: item.firmware.key }, name(item) + " (" + item.firmware.build + ")" + (item.firmware.released ? " · " + day(item.firmware.released) : ""));
       }));
     }
 
-    function fillDevices() {
-      const found = all.filter(function (item) { return matches(search.value, [item.name, item.id, item.chip]); });
-      // The first hit is selected right away.
-      if (search.value.trim() && found.indexOf(device) < 0) device = found[0] || null;
-      append(clear(devices), [el("option", { value: "" }, found.length ? t("Bitte auswählen") : t("Keine Treffer")),
-        saved && !search.value.trim() && options(t("Mein Gerät"), [saved.device]),
-        ["iPhone", "iPad", "iPod touch"].map(function (name) { return options(name, found.filter(function (item) { return item.family === name; })); })]);
-      devices.value = device ? device.id : "";
-      fillVersions();
+    function fill() {
+      const wanted = items[index] ? items[index].firmware : start, majors = [];
+      items = outlook(id, betas.checked);
+      items.forEach(function (item) {
+        const major = item.version ? item.version.major : "?", last = majors[majors.length - 1];
+        if (last && last.major === major) last.items.push(item); else majors.push({ major: major, items: [item] });
+      });
+      const likely = items.filter(function (item) { return reported && release(item.firmware.version) === reported; }).reverse();
+      append(clear(track), majors.map(function (group) {
+        const node = el("div", null, el("div", { class: "bars" }, pieces(group.items)), el("span", null, group.major));
+        node.style.flexGrow = group.items.length;
+        return node;
+      }));
+      append(clear(select), [options(t("Vermutlich deine Version"), likely)].concat(majors.reverse().map(function (group) {
+        return options("iOS " + group.major, group.items.filter(function (item) { return likely.indexOf(item) < 0; }).reverse());
+      })));
+      append(clear(key), legend(items));
+      slider.max = items.length - 1;
+      let next = wanted ? indexOf(wanted.key) : likely.length ? items.indexOf(likely[0]) : items.length - 1;
+      // A beta that is no longer in the list: the last version before it.
+      if (next < 0) { const own = L.version(wanted.version, wanted.beta); next = items.filter(function (item) { return own && item.version && L.compare(item.version, own) <= 0; }).length - 1; }
+      show(next);
     }
 
-    function fillVersions() {
-      const found = device ? L.firmwaresFor(state.firmwares, device.id, betas.checked) : [], key = firmware && firmware.key;
-      const reported = isOwn && device && device.family === "iPhone" ? release(browserVersion()) : null;
-      const likely = found.filter(function (item) { return reported && release(item.version) === reported; });
-      append(clear(versions), [el("option", { value: "" }, t("Bitte auswählen")), options(t("Vermutlich deine Version"), likely),
-        options(t("Alle Versionen"), found.filter(function (item) { return likely.indexOf(item) < 0; }))]);
-      versions.disabled = !device;
-      versions.value = found.some(function (item) { return item.key === key; }) ? key : "";
-      choose(versions.value);
+    // The whole strip can be dragged. Vertical movements keep scrolling the page.
+    function spot(event) { const box = track.getBoundingClientRect(); return Math.floor((event.clientX - box.left) / box.width * items.length); }
+    if (window.PointerEvent) {
+      area.classList.add("draggable");
+      area.addEventListener("pointerdown", function (event) {
+        if (event.button) return;
+        touch = { x: event.clientX, from: index, isMoving: event.pointerType === "mouse" };
+        if (area.setPointerCapture) area.setPointerCapture(event.pointerId);
+        if (touch.isMoving) { event.preventDefault(); slider.focus({ preventScroll: true }); show(spot(event)); }
+      });
+      area.addEventListener("pointermove", function (event) {
+        if (!touch || (!touch.isMoving && Math.abs(event.clientX - touch.x) < 4)) return;
+        touch.isMoving = true;
+        show(spot(event));
+      });
+      area.addEventListener("pointerup", function (event) {
+        if (!touch) return;
+        const from = touch.from;
+        touch = null;
+        show(spot(event));
+        if (index !== from) commit();
+      });
+      area.addEventListener("pointercancel", function () { if (touch) { const from = touch.from; touch = null; show(from); } });
     }
 
-    fillDevices();
-    current.refresh = fillDevices;
-    return el("form", { class: "panel", onsubmit: function (event) { event.preventDefault(); if (firmware) submit(device, firmware); } },
-      el("label", { for: "search" }, t("Gerät suchen")), el("div", { class: "field" }, icon("search"), search),
-      el("label", { for: "device" }, t("Gerät")), devices, el("label", { for: "version" }, t("Version")), versions,
-      el("label", { class: "check" }, betas, t("Betas und unveröffentlichte Builds")), send,
-      symbolList([["info", t("Entscheidend ist der genaue Build. Du findest ihn unter Einstellungen > Allgemein > Info, wenn du auf die Versionsnummer tippst.")]]
-        .concat(isOwn ? [["lock", t("Deine Auswahl bleibt in diesem Browser und wird nirgendwohin gesendet.")]] : []), "muted"));
+    fill();
+    return { refresh: fill, node: el("section", { class: "night versions" }, el("div", { class: "wrap" }, area, key,
+      el("div", { class: "choose" }, el("label", { for: "version" }, t("Version")), el("div", { class: "stepped" }, older, select, newer), el("label", { class: "check" }, betas, t("Betas und unveröffentlichte Builds"))))) };
   }
 
   // ---------- Result
@@ -571,14 +758,14 @@
   }
 
   function toolBox(tool, query) {
-    const kind = L.kind(tool.type), guides = L.usableGuides(state.status, L.guidesFor(tool, query.device, query.build));
-    return box(el("h3", null, tool.name, tool.latest && " " + tool.latest), el("p", null, kindTag(kind), " ", kindText(kind)), noteView(tool), appleDBNote(tool),
+    const guides = L.usableGuides(state.status, L.guidesFor(tool, query.device, query.build));
+    return box(el("h3", null, tool.name, tool.latest && [" ", el("small", null, tool.latest)]), el("p", null, toolTag(tool), " ", kindText(L.kind(tool.type))), noteView(tool), appleDBNote(tool),
       symbolList(toolLinks(tool, guides, t("Für diese Kombination verlinkt AppleDB keine Anleitung.")).concat([["list", el("a", { href: toolURL(tool) }, t("Ablauf und Risiken"))]])));
   }
 
   function tweakBox(option) {
-    const levels = { confirmed: ["green", "check", t("Von Testern bestätigt")], untested: ["orange", "partial", t("Laut Entwickler unterstützt, nicht bestätigt")], experimental: ["orange", "flask", t("Nur experimentell")] }, level = levels[option.level];
-    return box(el("h3", null, option.tool.name + " ", el("span", { class: "tag teal" }, t("Tweaks ohne Jailbreak"))), el("p", { class: "state " + level[0] }, icon(level[1]), level[2]), p(local(option.tool.text)),
+    const levels = { confirmed: ["jailbreakable", "check", t("Von Testern bestätigt")], untested: ["maybe", "partial", t("Laut Entwickler unterstützt, nicht bestätigt")], experimental: ["inDevelopment", "flask", t("Nur experimentell")] }, level = levels[option.level];
+    return box(el("h3", null, option.tool.name), el("p", null, el("span", { class: "tag " + level[0] }, icon(level[1]), level[2]), " ", t("Tweaks ohne Jailbreak")), p(local(option.tool.text)),
       symbolList([["code", external(t("Projekt auf GitHub"), L.primarySourceURL(option.tool.url))]]),
       p(t("Angaben des Entwicklers %@, nicht unabhängig geprüft. Stand: %@", option.tool.developer, day(option.tool.date)), "muted"));
   }
@@ -604,7 +791,7 @@
 
   function layerBox(entry, query) {
     if (!entry.layers || !entry.layers.length) return null;
-    const states = { documented: ["green", "check", t("Belegt")], partial: ["orange", "partial", t("Teilweise belegt")], unverified: ["gray", "unverified", t("Nicht überprüfbar")] };
+    const states = { documented: ["jailbreakable", "check", t("Belegt")], partial: ["inDevelopment", "partial", t("Teilweise belegt")], unverified: ["unknown", "unverified", t("Nicht überprüfbar")] };
     const items = L.assessments(entry, query), advisories = query.osVersion ? L.later(state.cves, query.osVersion) : [];
     const open = (items || []).filter(function (item) { return item.state !== "documented"; }).map(function (item) { return item.layer.name; });
     return box(heading("h3", "shield", t("Schutzschichten")), p(t("Für einen Jailbreak reicht Kernel-Zugriff allein nicht. Hier steht, was für diesen Chip belegt ist.")),
@@ -612,7 +799,7 @@
       open.length > 0 && warning(t("Umgehung nicht vollständig belegt: %@", joined(open))),
       (items || []).map(function (item) {
         const look = states[item.state];
-        return [el("h4", { class: look[0] }, icon(look[1]), item.layer.name + ": ", el("span", { class: "state" }, look[2])), p(local(item.layer.role), "muted"), p(local(item.text)),
+        return [el("h4", null, item.layer.name + " ", el("span", { class: "tag " + look[0] }, icon(look[1]), look[2])), p(local(item.layer.role), "muted"), p(local(item.text)),
           layerFixes(item.layer.name, advisories), p(t("Belege: %@", evidence(entry, item.layer)), "muted")];
       }));
   }
@@ -675,7 +862,7 @@
 
   function newsBox(query) {
     const target = query.deviceName + ", " + query.os + " " + query.version + " (" + query.build + ")";
-    return state.news.length > 0 && el("section", { class: "box tinted indigo" }, heading("h3", "bell", t("Neu seit deinem letzten Besuch")), list(state.news.map(function (item) {
+    return state.news.length > 0 && el("section", { class: "notice" }, heading("h3", "bell", t("Neu seit deinem letzten Besuch")), list(state.news.map(function (item) {
       const text = newsText(item, target);
       return [el("strong", null, text[0] + ": "), text[1]];
     })));
@@ -685,8 +872,8 @@
   function updateHint() {
     const saved = store.get("selection"), reported = browserVersion();
     if (!reported || !saved.browser || saved.browser === reported) return null;
-    const hint = box(warning(t("Safari wurde seit deiner Auswahl aktualisiert (%@, vorher %@), vermutlich durch ein iOS-Update. Prüfe, ob deine Version noch stimmt.", reported, saved.browser)),
-      el("p", null, el("a", { class: "button", href: "#/my" }, icon("edit"), t("Ändern")), button("check", t("Stimmt noch"), function () {
+    const hint = el("section", { class: "notice" }, p(t("Safari wurde seit deiner Auswahl aktualisiert (%@, vorher %@), vermutlich durch ein iOS-Update. Prüfe, ob deine Version noch stimmt.", reported, saved.browser)),
+      el("p", { class: "actions" }, el("a", { class: "button", href: "#/my" }, icon("edit"), t("Ändern")), button("check", t("Stimmt noch"), function () {
         store.set("selection", Object.assign({}, saved, { browser: reported }));
         hint.remove();
       })));
@@ -697,7 +884,6 @@
     const options = result.options.map(tweakBox), tools = result.tools.map(function (tool) { return toolBox(tool, query); }), entries = entryBoxes(result.entries, query);
     const wiki = L.wikiPage(state.status, query.version), parts = [];
     if (lookup.isSaved) parts.push(warning(t("AppleDB nicht erreichbar, gespeichertes Ergebnis")));
-    if (lookup.date) parts.push(updated(lookup.date));
     switch (result.kind) {
       case "jailbreakable": parts.push(tools, options); break;
       case "tweaks": parts.push(tools, options, entries); break;
@@ -714,24 +900,73 @@
     return parts;
   }
 
-  /** Shared by "My device" and "Check". */
-  function resultView(resolved, isOwn) {
-    const query = resolved.query, headline = el("div", { class: "status", role: "status" }), details = el("div");
-    let isBusy = false;
+  function setTone(tone) {
+    document.body.className = tone && tone !== "busy" ? "toned " + tone : "";
+    Texts.tint();
+  }
 
-    function headlineText(title, sentence, kind) {
-      headline.className = "status " + (kind || "busy");
-      append(clear(headline), [sign(SIGNS[kind] || "refresh"), el("div", null, el("h2", null, title), p(sentence))]);
+  /** Coloured area at the top of every page. */
+  function hero(content, picture, style) { return el("section", { class: "hero " + (picture ? style || "" : "low") }, el("div", { class: "wrap" }, el("div", { class: "say" }, content), picture && el("div", { class: "stage" }, picture))); }
+
+  /** Big words fill the width of their column and stay on one line, whatever their length. */
+  function fit() {
+    document.querySelectorAll(".fit").forEach(function (node) {
+      node.style.fontSize = "";
+      const room = node.clientWidth, needed = node.firstChild.offsetWidth;
+      if (needed > room) node.style.fontSize = Math.floor(parseFloat(getComputedStyle(node).fontSize) * room / needed * 10) / 10 + "px";
+    });
+  }
+
+  /** A device with version, result and details. `mode` is "own" for the saved device, "edit" while choosing it, or "check". */
+  function explorer(mode, id, firmware) {
+    const isOwn = mode === "own", drawing = Icons.device(), facts = el("ul", { class: "facts" }), status = el("div", { class: "status", role: "status" }), details = el("div", { class: "wrap" });
+    const save = el("button", { type: "button", class: "primary", onclick: function () {
+      store.set("selection", { device: id, build: target.firmware.key, browser: browserVersion() });
+      state.news = [];
+      go("#/");
+    } });
+    let target = null, isBusy = false;
+
+    function judge() {
+      const lookup = state.lookup || { isSaved: true }, hasList = lookup.isLive || lookup.isSaved, query = target.query;
+      const found = hasList ? L.compatible(state.tools, state.firmwares, id, target.firmware) : null, result = L.evaluate(found, hasList ? "notFound" : lookup.reason, query, state.status);
+      result.code = lookup.code;
+      result.found = found;
+      return result;
+    }
+
+    function paint(tone, title, sentence) {
+      const query = target.query, version = query.os + " " + query.version;
+      setTone(tone);
+      drawing.set(target.device.name, tone, SIGNS[tone], [version]);
+      status.className = "status " + tone;
+      append(clear(status), [el("h2", { class: "fit" }, el("span", null, title)), p(sentence)]);
+      if (status.isConnected) fit();
+      append(clear(facts), [["tag", version + " (" + query.build + ")"], ["phone", id], ["chip", query.chip || t("Nicht bekannt")]].map(function (item) { return el("li", null, icon(item[0]), item[1]); }));
+      append(clear(save), [icon("check"), t("Mein Gerät hat %@", version)]);
+    }
+
+    function preview(next) {
+      target = resolve({ device: id, build: next.key });
+      if (isBusy) return;
+      const result = judge();
+      paint(toneOf(result), statusTitle(result), statusSentence(result));
     }
 
     function show() {
-      const lookup = state.lookup, hasList = lookup.isLive || lookup.isSaved;
-      const found = hasList ? L.compatible(state.tools, state.firmwares, query.device, resolved.firmware) : null;
-      const result = L.evaluate(found, hasList ? "notFound" : lookup.reason, query, state.status);
-      result.code = lookup.code;
-      if (isOwn) collectNews(lookup.isLive ? found : null, query);
-      headlineText(statusTitle(result), statusSentence(result), result.kind);
-      append(clear(details), [isOwn && newsBox(query), isOwn && updateHint(), resultDetails(result, query, lookup)]);
+      const result = judge(), query = target.query;
+      if (isOwn) collectNews(state.lookup.isLive ? result.found : null, query);
+      paint(toneOf(result), statusTitle(result), statusSentence(result));
+      append(clear(details), [isOwn && newsBox(query), isOwn && updateHint(),
+        el("div", { class: "fresh" }, state.lookup.date && updated(state.lookup.date), button("refresh", t("Erneut prüfen"), function () { run(true); }, "quiet")), resultDetails(result, query, state.lookup)]);
+    }
+
+    /** After a new version was chosen. The address changes too, so every result can be bookmarked or shared. */
+    function commit() {
+      if (isOwn) go(checkURL(target.device, target.firmware), "slider");
+      if (mode !== "check") return;
+      replaceAddress(checkURL(target.device, target.firmware));
+      run(false);
     }
 
     async function run(force) {
@@ -739,89 +974,203 @@
       const isFresh = !force && state.lookup && state.lookup.isLive && age(state.lookup.date) < 5 * MINUTE;
       isBusy = true;
       if (!isFresh) {
-        headlineText(t("Wird geprüft …"), t("Abfrage bei AppleDB"));
+        paint("busy", t("Wird geprüft …"), t("Abfrage bei AppleDB"));
         clear(details);
-      }
-      await (isFresh ? null : refreshForCheck(force));
+        await refreshForCheck(force);
+      } else await null;
       isBusy = false;
-      if (!headline.isConnected) return;
+      if (!status.isConnected) return;
+      picker.refresh();
       show();
       addAdvisories(false);
     }
 
     /** Adds CVE numbers of versions that are newer than the saved list. */
     async function addAdvisories(isNewVersion) {
-      const hasChanged = await refreshAdvisories(query);
-      if ((hasChanged || isNewVersion) && headline.isConnected && !isBusy) show();
+      const query = target.query, hasChanged = await refreshAdvisories(query);
+      if ((hasChanged || isNewVersion) && status.isConnected && !isBusy && target.query === query) show();
     }
 
-    current.newVersions = function () { addAdvisories(true); };
-    current.recheck = function () { if (age(state.lookup && state.lookup.date) > 15 * MINUTE) run(false); };
-    run(false);
+    const picker = versionPicker(id, firmware, mode !== "check", preview, commit);
+    current.refresh = picker.refresh;
+    if (mode !== "edit") {
+      current.newVersions = function () { addAdvisories(true); };
+      current.recheck = function () { if (age(state.lookup && state.lookup.date) > 15 * MINUTE) run(false); };
+      run(false);
+    }
     return [
-      el("ul", { class: "device" },
-        el("li", null, icon(query.device.indexOf("iPad") === 0 ? "tablet" : "phone"), el("strong", null, query.deviceName), query.deviceName !== query.device && " (" + query.device + ")"),
-        el("li", null, icon("tag"), query.os + " " + query.version + " (" + query.build + ")"), el("li", null, icon("chip"), t("Chip: %@", query.chip || t("Nicht bekannt")))),
-      headline,
-      isOwn && el("p", null, button("refresh", t("Erneut prüfen"), function () { run(true); }), el("a", { class: "button", href: "#/my" }, icon("edit"), t("Ändern"))),
-      details
+      hero([mode !== "own" && finder(mode === "edit" ? t("Anderes Gerät") : t("Gerät suchen"), function (device) { go(mode === "edit" ? "#/my/" + device.id : "#/check/" + device.id); }),
+        el("h1", { tabindex: "-1", class: "device" }, deviceTitle(state.byId[id])), facts, status,
+        mode !== "check" && el("p", { class: "actions" }, isOwn ? el("a", { class: "button quiet", href: "#/my" }, icon("edit"), t("Ändern")) : save)], drawing.node, "result"),
+      picker.node,
+      mode === "edit" ? el("div", { class: "wrap" }, symbolList([["info", t("Entscheidend ist der genaue Build. Du findest ihn unter Einstellungen > Allgemein > Info, wenn du auf die Versionsnummer tippst.")],
+        ["lock", t("Deine Auswahl bleibt in diesem Browser und wird nirgendwohin gesendet.")]])) : details
     ];
+  }
+
+  // ---------- The big picture: every device and every version
+
+  function numeric(version) { const match = /^\d+(\.\d+)*/.exec(version || ""); return match && match[0]; }
+
+  /** One column of equal width per major version, its versions spread evenly inside. Positions go from 0 to 1. */
+  function scale(family) {
+    const columns = {}, spots = {};
+    state.firmwares.forEach(function (item) {
+      const version = numeric(item.version);
+      if (!version || !L.isPublicRelease(item) || !item.devices.some(function (id) { const device = state.byId[id]; return device && (family ? device.family === family : device.family); })) return;
+      const major = parseInt(version, 10);
+      (columns[major] = columns[major] || {})[version] = true;
+    });
+    const majors = Object.keys(columns).map(Number).sort(function (a, b) { return a - b; });
+    majors.forEach(function (major, column) {
+      const versions = Object.keys(columns[major]).sort(function (a, b) { return L.compare(L.version(a), L.version(b)); });
+      versions.forEach(function (version, index) { spots[version] = [(column + index / versions.length) / majors.length, (column + (index + 1) / versions.length) / majors.length]; });
+    });
+    return { majors: majors, spots: spots };
+  }
+
+  function axis(majors) { return el("div", { class: "axis", "aria-hidden": "true" }, majors.map(function (major) { return el("span", null, major); })); }
+
+  /** Models that only differ in their radio or storage share a row, unless their results differ. */
+  function plainName(name) { return name.replace(/ Wi-Fi( \+ (Cellular|3G))?/, "").replace(/ \((CDMA|GSM|GSM, 2012|China mainland|MM|VZ|TD-LTE|Mid 2012|1TB|1 or 2 TB|US|Global)\)$/, ""); }
+
+  function overview() {
+    const readout = el("p", { class: "readout" }), columns = el("div"), rows = el("div", { class: "rows" }), choices = el("div", { class: "switch", role: "group" });
+    let round = 0;
+
+    function explain(item, device) {
+      append(clear(readout), item ? [el("span", { class: "dot " + item.tone }), el("strong", null, device + ", " + item.firmware.os + " " + item.firmware.version + ":"), " " + item.title] : [t("Fahr über die Balken oder tippe auf eine Stelle.")]);
+    }
+
+    function draw() {
+      const turn = ++round, family = state.family, grid = scale(family), names = {}, groups = [];
+      append(clear(choices), ["iPhone", "iPad", "iPod touch"].map(function (name) { return el("button", { type: "button", "aria-pressed": String(name === family), onclick: function () { state.family = name; draw(); } }, name); }));
+      append(clear(columns), [axis(grid.majors)]);
+      clear(rows);
+      explain();
+      gradually(L.selectableDevices(state.devices).filter(function (device) { return device.family === family; }), function (device) {
+        const items = outlook(device.id).filter(function (item) { return grid.spots[numeric(item.firmware.version)]; }), parts = runs(items), name = plainName(device.name);
+        if (!items.length) return;
+        const signature = name + parts.map(function (run) { return run[0].tone + run[0].version.major + run[run.length - 1].version.major; }).join();
+        if (names[signature]) return;
+        names[signature] = true;
+        groups.push(name);
+        row(device, (groups.filter(function (other) { return other === name; }).length > 1 ? device.name : name).replace("generation", "gen."), items, parts, grid);
+      }, function () { return turn === round && rows.isConnected; });
+    }
+
+    function row(device, name, items, parts, grid) {
+      function start(item) { return grid.spots[numeric(item.firmware.version)][0]; }
+      function end(item) { return grid.spots[numeric(item.firmware.version)][1]; }
+      function under(event) {
+        const box = line.getBoundingClientRect(), x = (event.clientX - box.left) / box.width;
+        return x < start(items[0]) || x > end(items[items.length - 1]) ? null : items.filter(function (item) { return start(item) <= x; }).pop();
+      }
+      const line = el("div", { class: "line", onmousemove: function (event) { explain(under(event), name); }, onclick: function (event) { const item = under(event); go("#/check/" + device.id + (item ? "/" + encodeURIComponent(item.firmware.key) : "")); } },
+        parts.map(function (run, index) { const from = start(run[0]), to = parts[index + 1] ? start(parts[index + 1][0]) : end(run[run.length - 1]); return place(el("i", { class: run[0].tone }), from, to - from); }));
+      rows.appendChild(el("div", { class: "row" }, el("a", { href: "#/check/" + device.id }, name), line));
+    }
+
+    draw();
+    const old = current.refresh;
+    current.refresh = function () { if (old) old(); draw(); };
+    return el("section", { class: "night overview" }, el("div", { class: "wrap" },
+      el("div", { class: "headline" }, el("h2", null, t("Jedes Gerät, jede Version")), choices),
+      el("ul", { class: "key" }, [["jailbreakable", t("Jailbreakbar")], ["tweaks", t("Tweaks möglich")], ["maybe", t("Tweaks evtl. möglich")], ["inDevelopment", t("In Entwicklung")], ["notJailbreakable", t("Nicht jailbreakbar")]]
+        .map(function (item) { return el("li", { class: item[0] }, el("strong", null, item[1])); })),
+      el("div", { class: "scale" }, readout, columns), rows));
   }
 
   // ---------- Pages
 
   function checkURL(device, firmware) { return "#/check/" + device.id + "/" + encodeURIComponent(firmware.key); }
 
-  function myPage(isEditing) {
-    const resolved = resolve(store.get("selection"));
-    if (resolved && !isEditing) {
-      return { title: t("Mein Gerät"), content: [resultView(resolved, true),
-        /iPhone|iPad|Macintosh/.test(navigator.userAgent) && /Safari\//.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent) && el("p", { class: "muted" }, icon("bookmark"),
+  /** One real example per result, looked up in the current lists. If no device fits any more, its place stays empty. */
+  const EXAMPLES = [["notJailbreakable", "iPad17,1", "iPad16,3", "iPad11,6"], ["tweaks", "iPhone17,1", "iPhone18,4", "iPhone16,1"], ["jailbreakable", "iPhone12,1", "iPhone14,5", "iPhone10,3"],
+    ["maybe", "iPhone18,1", "iPhone17,3", "iPhone15,4"], ["inDevelopment", "iPad12,1", "iPad13,18", "iPad15,7"]];
+
+  function family() {
+    return el("div", { class: "family" }, EXAMPLES.map(function (example) {
+      for (const id of example.slice(1)) {
+        const item = state.byId[id] && outlook(id).filter(function (item) { return item.tone === example[0]; }).pop();
+        if (!item) continue;
+        const drawing = Icons.device(), name = plainName(state.byId[id].name), version = item.firmware.os + " " + item.firmware.version;
+        drawing.set(name, item.tone, SIGNS[item.tone], [name, version]);
+        return el("a", { href: checkURL({ id: id }, item.firmware), "aria-label": name + ", " + version + ": " + item.title }, drawing.node);
+      }
+    }));
+  }
+
+  /** The question, the search field, some devices with their results and the big picture. */
+  function welcome(title, lead, choose) {
+    return [el("section", { class: "hero start" }, el("div", { class: "wrap" }, el("h1", { tabindex: "-1" }, title), el("div", { class: "ask" }, finder(t("Gerät suchen"), choose), p(lead, "lead")), family())), overview()];
+  }
+
+  function myPage(id, isEditing) {
+    const saved = resolve(store.get("selection")), title = t("Mein Gerät");
+    if (saved && !isEditing) {
+      return { title: title, content: [explorer("own", saved.query.device, saved.firmware),
+        /iPhone|iPad|Macintosh/.test(navigator.userAgent) && /Safari\//.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent) && el("div", { class: "wrap" }, el("p", { class: "muted" }, icon("bookmark"),
           t("Safari löscht gespeicherte Daten nach etwa einer Woche ohne Besuch. Tipp: Setze ein Lesezeichen auf dieses Ergebnis, dann bleibt deine Auswahl erhalten:"), " ",
-          el("a", { href: checkURL(resolved.device, resolved.firmware) }, t("Ergebnis öffnen")))] };
+          el("a", { href: checkURL(saved.device, saved.firmware) }, t("Ergebnis öffnen"))))] };
     }
-    return { title: t("Mein Gerät"), content: [
-      p(t("Ist für dein iPhone oder iPad ein öffentlicher Jailbreak bekannt? Wähle Gerät und Version einmal aus. Danach prüft die Seite bei jedem Öffnen automatisch.")),
-      selectionForm(store.get("selection"), true, t("Speichern und prüfen"), function (device, firmware) {
-        store.set("selection", { device: device.id, build: firmware.key, browser: browserVersion() });
-        state.news = [];
-        go("#/");
-      }),
-      el("h2", null, t("Mögliche Ergebnisse")),
-      el("ul", { class: "legend" }, [["jailbreakable", t("Jailbreakbar")], ["tweaks", t("Tweaks möglich")], ["inDevelopment", t("In Entwicklung")], ["notJailbreakable", t("Nicht jailbreakbar")], ["unknown", t("Unbekannt")]]
-        .map(function (item) { return el("li", { class: item[0] }, sign(SIGNS[item[0]]), item[1]); }))
-    ] };
+    const chosen = id || (saved && saved.query.device);
+    if (state.byId[chosen] && outlook(chosen).length) return { title: title, content: explorer("edit", chosen, saved && saved.query.device === chosen ? saved.firmware : null) };
+    return { title: title, content: welcome(t("Kannst du dein iPhone jailbreaken?"), t("Such dein Gerät und stell deine Version ein. Das Ergebnis siehst du sofort, und beim nächsten Besuch prüft die Seite von selbst."), function (device) { go("#/my/" + device.id); }) };
   }
 
   /** The address contains device and build, so a result can be bookmarked or shared. */
   function checkPage(id, key) {
-    const resolved = id && resolve({ device: id, build: key });
-    return { title: t("Prüfen"), content: [
-      selectionForm(id ? { device: id, build: key } : null, false, t("Prüfen"), function (device, firmware) {
-        // Every click asks AppleDB again.
-        state.lookup = null;
-        go(checkURL(device, firmware));
-      }),
-      resolved ? resultView(resolved, false) : id && el("div", { class: "status unknown" }, sign(SIGNS.unknown), el("div", null, el("h2", null, t("Unbekannt")), p(reasonText("notFound"))))
-    ] };
+    const resolved = id && resolve({ device: id, build: key }), isKnown = id && state.byId[id] && outlook(id).length > 0;
+    function choose(device) { go("#/check/" + device.id); }
+    if (resolved || (isKnown && !key)) return { title: t("Prüfen"), content: explorer("check", id, resolved ? resolved.firmware : null) };
+    if (!id) return { title: t("Prüfen"), content: welcome(t("Jedes Gerät prüfen"), t("Zum Beispiel vor einem Kauf: Such ein Modell und zieh den Regler über die Versionen."), choose) };
+    const drawing = Icons.device();
+    drawing.set(id, "unknown", SIGNS.unknown, []);
+    return { title: t("Prüfen"), tone: "unknown", content: hero([finder(t("Gerät suchen"), choose), el("div", { class: "status unknown", role: "status" }, el("h1", { tabindex: "-1", class: "fit" }, el("span", null, t("Unbekannt"))), p(reasonText("notFound")))], drawing.node, "result") };
   }
 
+  /** Versions a tool supports, as pieces of the shared scale. Unknown builds, for example for Apple TV, are left out. */
+  function coverage(tool, grid) {
+    const spots = [], merged = [];
+    tool.compatibility.forEach(function (block) {
+      block.firmwares.forEach(function (build) { const spot = grid.spots[numeric(state.byBuild[build])]; if (spot) spots.push(spot); });
+    });
+    spots.sort(function (a, b) { return a[0] - b[0]; }).forEach(function (spot) {
+      const last = merged[merged.length - 1];
+      if (last && spot[0] <= last[1] + .004) last[1] = Math.max(last[1], spot[1]); else merged.push(spot.slice());
+    });
+    return merged;
+  }
+
+  function coverageLine(tool, grid) { return el("div", { class: "line", "aria-hidden": "true" }, coverage(tool, grid).map(function (spot) { return place(el("i", { class: toolTone(tool) }), spot[0], spot[1] - spot[0]); })); }
+
+  /** Same colours as the results: a jailbreak, a partial one, or only a building block. */
+  function toolTone(tool) { return L.isExploitOnly(state.status, tool.name) ? "unknown" : L.isPartial(state.status, tool.name) ? "tweaks" : "jailbreakable"; }
+
   function toolsPage() {
-    const rows = el("tbody"), count = el("p", { class: "muted", role: "status" }), sorted = state.tools.slice().sort(function (a, b) { return L.compareNames(a.name, b.name); });
-    const search = searchField({ value: state.search, oninput: update });
+    const rows = el("ul", { class: "rows" }), count = el("p", { class: "readout", role: "status" }), filters = el("div", { class: "switch", role: "group", "aria-label": t("Typ") }), order = el("div", { class: "switch", role: "group", "aria-label": t("Sortierung") });
+    const grid = scale(), search = searchField({ value: state.search, placeholder: t("Name des Tools"), oninput: update }), ends = {};
+    state.tools.forEach(function (tool) { const pieces = coverage(tool, grid); ends[tool.name] = pieces.length ? pieces[pieces.length - 1][1] : 0; });
+    function choices(node, items, value, action) { append(clear(node), items.map(function (item) { return el("button", { type: "button", "aria-pressed": String(item[0] === value), onclick: function () { action(item[0]); update(); } }, item[1]); })); }
     function update() {
       state.search = search.value;
-      const found = sorted.filter(function (tool) { return matches(state.search, [tool.name].concat(tool.alias)); });
+      choices(filters, [["", t("Alle")], ["untethered", "Untethered"], ["semi-untethered", "Semi-untethered"], ["semi-tethered", "Semi-tethered"], ["tethered", "Tethered"]], state.type, function (value) { state.type = value; });
+      choices(order, [["version", t("Neueste zuerst")], ["name", "A–Z"]], state.sort, function (value) { state.sort = value; });
+      const found = state.tools.filter(function (tool) { return matches(state.search, tool.name, tool.alias) && (!state.type || (L.kind(tool.type) === state.type && !L.isExploitOnly(state.status, tool.name))); })
+        .sort(function (a, b) { return (state.sort === "version" && ends[b.name] - ends[a.name]) || L.compareNames(a.name, b.name); });
       clear(count).textContent = t("%lld Einträge", found.length);
       append(clear(rows), found.map(function (tool) {
-        return el("tr", null, el("td", null, el("a", { href: toolURL(tool) }, tool.name)), el("td", null, L.isExploitOnly(state.status, tool.name) ? el("span", { class: "tag gray" }, t("Kein Jailbreak")) : kindTag(L.kind(tool.type))),
-          el("td", null, L.versionRange(tool)));
+        return el("li", { class: "row" }, el("a", { href: toolURL(tool) }, tool.name), el("span", { class: "range" }, toolTag(tool), " ", L.versionRange(tool)), coverageLine(tool, grid));
       }));
     }
     update();
-    return { title: "Tools", content: [el("label", { for: "search" }, t("Tool suchen")), el("div", { class: "field" }, icon("search"), search), count,
-      el("table", { class: "tools" }, el("thead", null, el("tr", null, el("th", null, "Name"), el("th", null, t("Typ")), el("th", null, t("Versionen")))), rows),
-      updated(state.dates.tools)] };
+    return { title: "Tools", content: [
+      hero([el("h1", { tabindex: "-1" }, "Tools"),
+        el("div", { class: "ask" }, el("div", { class: "finder" }, el("label", { for: "search" }, t("Tool suchen")), el("div", { class: "field" }, icon("search"), search)),
+          p(t("Alle bekannten Jailbreaks und wofür sie gemacht sind. Der Balken zeigt die unterstützten iOS-Versionen."), "lead")),
+        el("div", { class: "headline" }, filters, order)]),
+      el("section", { class: "night overview tools" }, el("div", { class: "wrap" }, el("div", { class: "scale" }, count, axis(grid.majors)), rows, updated(state.dates.tools)))] };
   }
 
   /** Devices and versions of one group. Unknown builds, for example for Apple TV, stay visible as build numbers. */
@@ -843,72 +1192,75 @@
   function toolPage(name) {
     const tool = state.tools.filter(function (item) { return item.name === name; })[0];
     if (!tool) return null;
-    const kind = L.kind(tool.type), range = L.versionRange(tool), guides = L.usableGuides(state.status, L.linkedGuides(tool)), isExploit = L.isExploitOnly(state.status, tool.name);
-    function step(title, text) { return [el("strong", null, title + ": "), text]; }
+    const range = L.versionRange(tool), guides = L.usableGuides(state.status, L.linkedGuides(tool)), isExploit = L.isExploitOnly(state.status, tool.name), grid = scale();
+    function step(title, text) { return [el("strong", null, title), text]; }
     return { title: tool.name, content: [
-      el("p", null, el("a", { href: "#/tools" }, icon("back"), t("Alle Tools"))),
-      el("p", null, kindTag(kind), " ", kindText(kind)),
-      symbolList([tool.latest && ["tag", t("Aktuelle Version: %@", tool.latest)], range && ["phone", t("Versionen: %@", range)]].filter(Boolean)),
-      noteView(tool), appleDBNote(tool),
-      heading("h2", "link", t("Offizielle Links")), symbolList(toolLinks(tool, guides, t("AppleDB verlinkt hierfür keine Anleitung."))),
-      guides.some(function (guide) { return !L.isRestricted(guide); }) && p(t("Nicht jede Anleitung ist auf Geräte eingegrenzt. Prüfe dort zuerst, ob sie für deine Version gilt."), "muted"),
-      !isExploit && [heading("h2", "list", t("So geht’s")), el("ol", { class: "steps" }, [
-        step(t("Backup machen"), t("Sichere dein Gerät vollständig in iCloud oder auf einem Computer.")),
-        step(t("Kompatibilität prüfen"), t("Vergleiche Modell und Build genau. Schon eine andere Build-Nummer kann nicht unterstützt sein.")),
-        step(t("Offizielle Seite öffnen"), t("Nutze nur die hier verlinkten Adressen, keine Suchtreffer oder Videos.")),
-        step(t("Anleitung befolgen"), t("Die genauen Schritte für %@ stehen in der offiziellen Anleitung.", tool.name))
-      ].map(function (item) { return el("li", null, item); })),
-      heading("h2", "warning", t("Risiken")), symbolList([["shield", t("Sicherheit: Ein Jailbreak schwächt Schutzfunktionen von iOS.")], ["card", t("Banking-Apps: Manche Apps starten danach nicht mehr oder sperren Funktionen.")],
-        ["database", t("Datenverlust: Geht etwas schief, musst du das Gerät eventuell wiederherstellen.")], ["refresh", t("Updates: Ein iOS-Update entfernt den Jailbreak, und ein Zurück ist meist nicht möglich.")]], "orange"),
-      warning(t("Vorsicht vor Seiten, die Geld, Umfragen oder Profile für einen Jailbreak verlangen."))],
-      heading("h2", "phone", t("Unterstützte Kombinationen")), p(t("Jede Gruppe gilt für sich. Ob dein Gerät mit deinem Build passt, zeigt „Prüfen“.")), tool.compatibility.map(combination)
+      hero([el("p", { class: "path" }, el("a", { href: "#/tools" }, icon("back"), t("Alle Tools"))), el("h1", { tabindex: "-1", class: "fit" }, el("span", null, tool.name)), el("p", { class: "lead" }, toolTag(tool), " ", kindText(L.kind(tool.type))),
+        el("ul", { class: "facts" }, [tool.latest && ["tag", t("Aktuelle Version: %@", tool.latest)], range && ["phone", t("Versionen: %@", range)]].filter(Boolean).map(function (item) { return el("li", null, icon(item[0]), item[1]); }))]),
+      coverage(tool, grid).length > 0 && el("section", { class: "night overview single", "aria-hidden": "true" }, el("div", { class: "wrap" }, axis(grid.majors), coverageLine(tool, grid))),
+      el("div", { class: "wrap" },
+        (L.note(state.status, tool.name) || tool.notes) && box(heading("h2", "info", t("Hinweise")), noteView(tool), appleDBNote(tool)),
+        box(heading("h2", "link", t("Offizielle Links")), symbolList(toolLinks(tool, guides, t("AppleDB verlinkt hierfür keine Anleitung."))),
+          guides.some(function (guide) { return !L.isRestricted(guide); }) && p(t("Nicht jede Anleitung ist auf Geräte eingegrenzt. Prüfe dort zuerst, ob sie für deine Version gilt."), "muted")),
+        !isExploit && [box(heading("h2", "list", t("So geht’s")), el("ol", { class: "steps" }, [
+          step(t("Backup machen"), t("Sichere dein Gerät vollständig in iCloud oder auf einem Computer.")),
+          step(t("Kompatibilität prüfen"), t("Vergleiche Modell und Build genau. Schon eine andere Build-Nummer kann nicht unterstützt sein.")),
+          step(t("Offizielle Seite öffnen"), t("Nutze nur die hier verlinkten Adressen, keine Suchtreffer oder Videos.")),
+          step(t("Anleitung befolgen"), t("Die genauen Schritte für %@ stehen in der offiziellen Anleitung.", tool.name))
+        ].map(function (item) { return el("li", null, item); }))),
+        box(heading("h2", "warning", t("Risiken")), symbolList([["shield", t("Sicherheit: Ein Jailbreak schwächt Schutzfunktionen von iOS.")], ["card", t("Banking-Apps: Manche Apps starten danach nicht mehr oder sperren Funktionen.")],
+          ["database", t("Datenverlust: Geht etwas schief, musst du das Gerät eventuell wiederherstellen.")], ["refresh", t("Updates: Ein iOS-Update entfernt den Jailbreak, und ein Zurück ist meist nicht möglich.")]]),
+        warning(t("Vorsicht vor Seiten, die Geld, Umfragen oder Profile für einen Jailbreak verlangen.")))],
+        box(heading("h2", "phone", t("Unterstützte Kombinationen")), p(t("Jede Gruppe gilt für sich. Ob dein Gerät mit deinem Build passt, zeigt „Prüfen“.")), tool.compatibility.map(combination)))
     ] };
   }
 
   function choice(id, title, value, options, action) {
-    return [el("label", { for: id }, title), el("select", { id: id, onchange: function (event) { action(event.target.value); } },
-      options.map(function (option) { return el("option", { value: option[0], selected: option[0] === value }, option[1]); }))];
+    return el("div", { class: "setting" }, el("span", { id: id }, title), el("div", { class: "switch", role: "group", "aria-labelledby": id }, options.map(function (option) {
+      return el("button", { type: "button", value: option[0], "aria-pressed": String(option[0] === value), onclick: function () { action(option[0]); drawFrame(); render(true); } }, option[1]);
+    })));
   }
 
   function infoPage() {
     function redraw() { if (current.path === "#/info") render(true); }
     function row(title, value) { return el("tr", null, el("th", { scope: "row" }, title), el("td", null, value)); }
     return { title: "Info", content: [
-      p(t("JailCheck informiert nur. Die Seite enthält keine Exploits, führt keinen Jailbreak aus und lädt keine IPAs.")),
-      heading("h2", "sun", t("Darstellung")),
-      choice("theme", t("Erscheinungsbild"), Texts.theme(), [["system", t("Automatisch")], ["light", t("Hell")], ["dark", t("Dunkel")]], Texts.setTheme),
-      choice("language", t("Sprache"), Texts.choice(), [["system", t("Automatisch")], ["de", "Deutsch"], ["en", "English"]], function (value) { Texts.setLanguage(value); drawFrame(); render(true); }),
-      heading("h2", "database", t("Daten")),
-      p(t("Beim Öffnen gleicht die Seite Jailbreaks, Bewertungen, Gerätetabellen, neue Versionen und CVE-Nummern automatisch ab.")),
-      state.syncFailed && !state.isSyncing && warning(t("Nicht alle Quellen waren erreichbar oder lesbar. Dort gilt der letzte Stand.")),
-      el("table", { class: "dates" }, el("tbody", null, row(t("Zuletzt abgeglichen"), stamp(state.dates.sync)), row(t("Mein Gerät zuletzt geprüft"), stamp(store.get("watched"))), row(t("Geräte"), stamp(state.dates.devices)),
-        row("Tools", stamp(state.dates.tools)), row("Firmwares", stamp(state.dates.firmwares)), row(t("CVE-Nummern"), stamp(advisoryDate())), row(t("Eigene Bewertungen"), day(state.rawStatus.updated)))),
-      el("p", null,
-        button("refresh", state.isSyncing ? t("Wird geladen …") : t("Alles aktualisieren"), function () { sync(true).then(redraw); redraw(); }, state.isSyncing),
-        button("download", state.isLoadingList ? t("Wird geladen …") : t("Alle Firmwares laden (3,4 MB)"), function () {
-          state.isLoadingList = true;
-          state.listError = null;
-          loadAllFirmwares().catch(function (error) { state.listError = reasonText(error.reason || "invalidResponse", error.code); }).then(function () { state.isLoadingList = false; redraw(); });
-          redraw();
-        }, state.isLoadingList),
-        button("trash", t("Gespeicherte Daten löschen"), function () {
-          if (!window.confirm(t("Auswahl, Einstellungen und geladene Listen in diesem Browser löschen?"))) return;
-          store.clear();
-          location.hash = "#/";
-          location.reload();
-        })),
-      state.listError && warning(state.listError),
-      p(t("Alle Firmwares brauchst du nur, wenn eine neue Beta fehlt. Neue veröffentlichte Versionen kommen von selbst dazu."), "muted"),
-      heading("h2", "bell", t("Neuigkeiten")),
-      p(t("Unter „Mein Gerät“ siehst du, was seit deinem letzten Besuch neu ist: Jailbreaks, Tweak-Werkzeuge, Änderungen bei Schutzschichten und geschlossene Kernel-Lücken. Mitteilungen im Hintergrund kann diese Webseite nicht senden.")),
-      heading("h2", "book", t("Datenquellen")),
-      symbolList([["database", external("AppleDB", L.webURL("https://appledb.dev"))], ["shield", external("National Vulnerability Database (NVD)", L.webURL("https://nvd.nist.gov"))]]),
-      el("p", { class: "muted", lang: "en" }, "This product uses data from the NVD API but is not endorsed or certified by the NVD."),
-      p(t("Fehler in den Daten sind möglich."), "muted")
+      hero([el("h1", { tabindex: "-1" }, "Info"), p(t("JailCheck informiert nur. Die Seite enthält keine Exploits, führt keinen Jailbreak aus und lädt keine IPAs."), "lead")]),
+      el("div", { class: "wrap" },
+        box(heading("h2", "sun", t("Darstellung")),
+          choice("theme", t("Erscheinungsbild"), Texts.theme(), [["system", t("Automatisch")], ["light", t("Hell")], ["dark", t("Dunkel")]], Texts.setTheme),
+          choice("language", t("Sprache"), Texts.choice(), [["system", t("Automatisch")], ["de", "Deutsch"], ["en", "English"]], Texts.setLanguage)),
+        box(heading("h2", "database", t("Daten")),
+          p(t("Beim Öffnen gleicht die Seite Jailbreaks, Bewertungen, Gerätetabellen, neue Versionen und CVE-Nummern automatisch ab.")),
+          state.syncFailed && !state.isSyncing && warning(t("Nicht alle Quellen waren erreichbar oder lesbar. Dort gilt der letzte Stand.")),
+          el("table", null, el("tbody", null, row(t("Zuletzt abgeglichen"), stamp(state.dates.sync)), row(t("Mein Gerät zuletzt geprüft"), stamp(store.get("watched"))), row(t("Geräte"), stamp(state.dates.devices)),
+            row("Tools", stamp(state.dates.tools)), row("Firmwares", stamp(state.dates.firmwares)), row(t("CVE-Nummern"), stamp(advisoryDate())), row(t("Eigene Bewertungen"), day(state.rawStatus.updated)))),
+          el("p", { class: "actions" },
+            button("refresh", state.isSyncing ? t("Wird geladen …") : t("Alles aktualisieren"), function () { sync(true).then(redraw); redraw(); }, null, state.isSyncing),
+            button("download", state.isLoadingList ? t("Wird geladen …") : t("Alle Firmwares laden (3,4 MB)"), function () {
+              state.isLoadingList = true;
+              state.listError = null;
+              loadAllFirmwares().catch(function (error) { state.listError = reasonText(error.reason || "invalidResponse", error.code); }).then(function () { state.isLoadingList = false; redraw(); });
+              redraw();
+            }, "quiet", state.isLoadingList),
+            button("trash", t("Gespeicherte Daten löschen"), function () {
+              if (!window.confirm(t("Auswahl, Einstellungen und geladene Listen in diesem Browser löschen?"))) return;
+              store.clear();
+              location.hash = "#/";
+              location.reload();
+            }, "quiet")),
+          state.listError && warning(state.listError),
+          p(t("Alle Firmwares brauchst du nur, wenn eine neue Beta fehlt. Neue veröffentlichte Versionen kommen von selbst dazu."), "muted")),
+        box(heading("h2", "bell", t("Neuigkeiten")),
+          p(t("Unter „Mein Gerät“ siehst du, was seit deinem letzten Besuch neu ist: Jailbreaks, Tweak-Werkzeuge, Änderungen bei Schutzschichten und geschlossene Kernel-Lücken. Mitteilungen im Hintergrund kann diese Webseite nicht senden."))),
+        box(heading("h2", "book", t("Datenquellen")),
+          symbolList([["database", external("AppleDB", L.webURL("https://appledb.dev"))], ["shield", external("National Vulnerability Database (NVD)", L.webURL("https://nvd.nist.gov"))]]),
+          el("p", { class: "muted", lang: "en" }, "This product uses data from the NVD API but is not endorsed or certified by the NVD."),
+          p(t("Fehler in den Daten sind möglich."), "muted")))
     ] };
   }
 
-  function textPage(title, paragraphs) { return { title: title, content: paragraphs.map(function (text) { return p(text); }) }; }
+  function textPage(title, paragraphs) { return { title: title, content: [hero([el("h1", { tabindex: "-1" }, title)]), el("div", { class: "wrap prose" }, paragraphs.map(function (text) { return typeof text === "string" ? p(text) : text; }))] }; }
 
   function legalPage(name) {
     switch (name) {
@@ -926,7 +1278,7 @@
       case "license": {
         const text = el("pre", { lang: "en" }, "MIT License");
         request("data/AppleDB-LICENSE.txt", 10, true).then(function (content) { text.textContent = content; }).catch(function () { /* the short name stays */ });
-        return { title: t("Lizenz von AppleDB"), content: [p(t("Die Daten stammen aus AppleDB und stehen unter der MIT-Lizenz. Der Lizenztext liegt nur auf Englisch vor.")), text] };
+        return textPage(t("Lizenz von AppleDB"), [t("Die Daten stammen aus AppleDB und stehen unter der MIT-Lizenz. Der Lizenztext liegt nur auf Englisch vor."), text]);
       }
       case "imprint": return state.imprint ? textPage(t("Impressum"), state.imprint.split(/\n+/)) : null;
       default: return null;
@@ -935,26 +1287,32 @@
 
   // ---------- Navigation. Addresses behind # never reach the server.
 
-  const current = { path: null };
-
   function pageFor(path) {
     const parts = path.replace(/^#?\/?/, "").split("/").map(function (part) { try { return decodeURIComponent(part); } catch (error) { return ""; } });
     switch (parts[0]) {
-      case "": return myPage(false);
-      case "my": return myPage(true);
+      case "my": return myPage(parts[1], true);
       case "check": return checkPage(parts[1], parts[2] || "");
       case "tools": return parts[1] ? toolPage(parts[1]) || toolsPage() : toolsPage();
       case "info": return parts[1] ? legalPage(parts[1]) || infoPage() : infoPage();
-      default: return myPage(false);
+      default: return myPage(null, false);
     }
   }
 
-  function go(path) { if (current.path === path) render(); else location.hash = path; }
+  /** `focus` names a field on the next page that the visitor is still using. */
+  function go(path, focus) {
+    current.focus = focus;
+    if (current.path === path) render(); else location.hash = path;
+  }
+
+  function replaceAddress(path) {
+    current.path = path;
+    try { history.replaceState(history.state, "", path); } catch (error) { /* Safari allows only a limited number of changes */ }
+  }
 
   /** Header and footer, drawn again after a change of language. */
   function drawFrame() {
     function links(id, items) { append(clear(document.getElementById(id)), items.map(function (item) { return el("a", { href: item[0] }, item[2] && icon(item[2]), item[1]); })); }
-    append(clear(document.getElementById("brand")), [icon("logo"), "JailCheck"]);
+    append(clear(document.getElementById("brand")), [Icons.logo(), "JailCheck"]);
     links("nav", [["#/", t("Mein Gerät"), "phone"], ["#/check", t("Prüfen"), "search"], ["#/tools", "Tools", "tools"], ["#/info", "Info", "info"]]);
     links("legal", [["#/info/privacy", t("Datenschutz")], ["#/info/disclaimer", t("Haftungsausschluss")], ["#/info/license", t("Lizenz von AppleDB")]].concat(state.imprint ? [["#/info/imprint", t("Impressum")]] : []));
     document.getElementById("affiliation").textContent = t("JailCheck informiert nur, enthält keine Exploits und steht in keiner Verbindung zu Apple.");
@@ -967,21 +1325,24 @@
   }
 
   function render(keepsPosition) {
-    const main = document.getElementById("main"), fields = "a[href], button, select, input";
+    const main = document.getElementById("main"), fields = "a[href], button, select, input", wanted = current.focus;
     const focused = keepsPosition ? Array.prototype.indexOf.call(main.querySelectorAll(fields), document.activeElement) : -1;
     current.recheck = null;
     current.refresh = null;
     current.newVersions = null;
-    const page = pageFor(current.path), title = el("h1", { tabindex: "-1" }, page.title);
-    append(clear(main), [title, page.content]);
+    current.focus = null;
+    setTone(null);
+    const page = pageFor(current.path);
+    if (page.tone) setTone(page.tone);
+    append(clear(main), [page.content]);
+    fit();
     document.title = page.title + " · JailCheck";
     markSection();
     if (focused >= 0) { const field = main.querySelectorAll(fields)[focused]; if (field) field.focus({ preventScroll: true }); }
     if (keepsPosition || !current.hasNavigated) return;
-    // After "Check" the result is what matters, not the form above it.
-    const result = /^#\/check\/./.test(current.path) && main.querySelector(".device, .status");
-    title.focus({ preventScroll: true });
-    if (result) result.scrollIntoView(); else window.scrollTo(0, 0);
+    const target = (wanted && document.getElementById(wanted)) || main.querySelector("h1");
+    target.focus({ preventScroll: true });
+    if (!wanted) window.scrollTo(0, 0);
   }
 
   function navigate() {
@@ -999,33 +1360,36 @@
   async function start() {
     const main = document.getElementById("main");
     drawFrame();
-    main.appendChild(p(t("Wird geladen …")));
+    append(main, [hero([p(t("Wird geladen …"), "lead")])]);
     try {
       await loadBase();
     } catch (error) {
-      append(clear(main), [el("h1", null, t("Keine Verbindung")), p(t("Die Daten der Seite konnten nicht geladen werden.")), button("refresh", t("Erneut versuchen"), function () { location.reload(); })]);
+      append(clear(main), [hero([el("h1", null, t("Keine Verbindung")), p(t("Die Daten der Seite konnten nicht geladen werden."), "lead"), el("p", { class: "actions" }, button("refresh", t("Erneut versuchen"), function () { location.reload(); }))])]);
       return;
     }
     if ("scrollRestoration" in history) history.scrollRestoration = "manual";
     navigate();
     window.addEventListener("hashchange", navigate);
+    window.addEventListener("resize", fit);
     document.addEventListener("click", function (event) {
       const link = event.target.closest && event.target.closest("a[href^='#/']");
       if (link) try { history.replaceState({ y: window.pageYOffset }, ""); } catch (error) { /* too many calls */ }
     }, true);
     document.addEventListener("visibilitychange", function () { if (!document.hidden && current.recheck) current.recheck(); });
+    // The slider only shows its frame to visitors who use the keyboard.
+    document.addEventListener("pointerdown", function () { document.documentElement.className = "pointer"; }, true);
+    document.addEventListener("keydown", function () { document.documentElement.className = ""; }, true);
     request("impressum.txt", 10, true).then(function (content) {
       state.imprint = content.split(/\r?\n/).filter(function (line) { return line[0] !== "#"; }).join("\n").trim();
       if (!state.imprint) return;
       drawFrame();
       if (current.path === "#/info/imprint") render();
     }).catch(function () { /* optional */ });
-    const before = state.devices.length + state.firmwares.length;
+    const before = state.devices.length + state.firmwares.length, revision = state.revision;
     await sync(false);
     if (current.path === "#/info") render(true);
-    if (state.devices.length + state.firmwares.length === before) return;
-    if (current.refresh) current.refresh();
-    if (current.newVersions) current.newVersions();
+    if (current.refresh && state.revision !== revision) current.refresh();
+    if (current.newVersions && state.devices.length + state.firmwares.length !== before) current.newVersions();
   }
 
   start();
