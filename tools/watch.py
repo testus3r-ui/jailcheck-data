@@ -2,8 +2,9 @@
 """Checks every day whether the listed tools are still the same projects, and looks for new ones and new versions.
 Also looks for projects that claim to get past a protection, and for changed evidence about protections.
 
-Runs on GitHub, see .github/workflows/watch.yml. It never adds or approves anything. It can only
-  - remove a tool whose project disappeared or now belongs to another account,
+Runs on GitHub, see .github/workflows/watch.yml. It never approves anything. It can only
+  - list a new tool as not checked yet, which the app shows without a link,
+  - remove a tool whose project disappeared or now belongs to another account, or that a person rejected,
   - open an issue when a person should have a look.
 
 To see what it would do, without changing anything:
@@ -18,7 +19,7 @@ API = "https://api.github.com/"
 APPLEDB = "https://api.appledb.dev/jailbreak/main.json"
 BOT = "github-actions[bot]"
 
-# A new tool is only reported if all of this applies.
+# A new tool is only reported if all of this applies. It also needs public source code, a licence and iOS versions in the README.
 MIN_STARS = 100
 MIN_FOLLOWERS = 100
 MIN_AGE = 30               # days since the project and its first download were published
@@ -30,7 +31,23 @@ METHODS = ("respring", "springboard", "mobilegestalt", "sandbox escape", "kernel
            "bookrestore", "bad_recovery")
 SEARCHES = ("respring", '"sandbox escape" ios', '"kernel exploit" ios', "mobilegestalt", "trollstore ios",
             "springboard ios", '"no jailbreak" ios')
+# These two also fit tweaks for jailbroken devices. A tool that names nothing else is reported, but not listed.
+COMMON = {"respring", "springboard"}
 MAX_NEW = 5                # reports of each kind per run, so that nobody is flooded
+
+# What the app says about a new tool until a person has checked it. Apart from the versions, nothing in it comes from the project.
+UNCHECKED = {
+    "de": "Bei der täglichen Suche gefunden. Ob es auf deinem Gerät läuft und ob es sicher ist, ist noch nicht geprüft. "
+          "Auf der Projektseite steht: iOS {}.",
+    "en": "Found by the daily search. Whether it runs on your device and whether it is safe has not been checked yet. "
+          "The project page says: iOS {}.",
+}
+ANY_CHIP = 99              # which chips are supported is only clear after the check
+# A clear range of iOS versions: "17.0 – 18.7.1", "iOS 17 to iOS 26.x", "18.0 - 27.2 beta 2".
+SPAN = re.compile(r"(?i)(?<![\d.])((?:1[4-9]|[23]\d)(?:\.\d{1,2}){0,2})(?:\s*b(?:eta)?\s*\d+)?\s*(?:[-–—~]{1,2}|to|through|until|up to)\s*"
+                  r"(?:i(?:pad)?os\s*)?((?:1[4-9]|[23]\d)(?:\.\d{1,2})?\.(?:\d{1,2}|x))(?![\d.]*\d)(\s*(?:dev\w*|public)?\s*(?:beta|d?b\d))?")
+DENIAL = r"(?i)\bnot\b|n['’]t\b|\b(?:unsupported|patched|fixed)\b|❌"
+OTHER_SYSTEMS = r"(?i)\b(?:mac|tv|watch|vision)os\b|\b(?:xcode|windows|android)\b"
 
 # Protections, and how a text names them. Abbreviations only count in capitals.
 PROTECTIONS = {
@@ -48,6 +65,7 @@ BYPASS = r"(?i)\bbypass"
 KERNEL = r"(?i)\bkexploit\b|\bkrw\b|\bkernel[- ](?:exploit|r/?w|read)"
 NOT = r"(?i)\b(?:no|not|never|without|lacks?|needs?|missing)\b|n['’]t\b"
 APPLE = r"(?i:\b(?:ios|ipados|iphone|ipad|xnu|arm64e)\b)|\b[AM]\d{1,2}\b"
+IOS = r"(?i)\bi(?:pad)?os\b"
 BYPASS_SEARCHES = ("sptm bypass", "txm bypass", "ppl bypass ios", "pac bypass ios", "mie bypass ios",
                    "kernel exploit ios", '"kernel r/w" ios', "krw ios")
 
@@ -111,15 +129,16 @@ class GitHub:
         return base64.b64decode(answer.get("content") or "").decode("utf-8", "replace")
 
     def reported(self):
-        """Keys of everything that already has an issue, open or closed. Only the bot's own issues count."""
-        keys, page = set(), 1
+        """Keys of everything that already has an issue, and whether one is still open. Only the bot's own issues count."""
+        keys, page = {}, 1
         while True:
             issues = self.get(f"repos/{self.repository}/issues?state=all&per_page=100&page={page}")
             if issues is None:
                 raise Unclear("Issues are switched off in the settings of this repository")
             for issue in issues:
                 if issue["user"]["login"] == BOT:
-                    keys.update(re.findall(r"<!-- watch:(\S+) -->", issue.get("body") or ""))
+                    for key in re.findall(r"<!-- watch:(\S+) -->", issue.get("body") or ""):
+                        keys[key] = keys.get(key, False) or issue["state"] == "open"
             if len(issues) < 100:
                 return keys
             page += 1
@@ -146,6 +165,11 @@ def same(first, second):
     return (first or "").lower() == (second or "").lower()
 
 
+def letters(name):
+    """Only letters and digits, because people read "un-c0ver" and "Unc0ver" as the same name."""
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
 def age(date, today):
     return (today - datetime.date.fromisoformat(date[:10])).days
 
@@ -156,9 +180,36 @@ def numbers(version):
 
 def ios_versions(text):
     """Version numbers in lines that mention iOS or iPadOS, lowest first."""
-    lines = [line for line in text.splitlines() if re.search(r"(?i)\bi(?:pad)?os\b", line)]
+    lines = [line for line in text.splitlines() if re.search(IOS, line)]
     found = set(re.findall(r"(?<![\d.])((?:1[4-9]|[23]\d)\.\d{1,2}(?:\.\d{1,2})?)(?![\d.]*\d)", "\n".join(lines)))
     return sorted(found, key=numbers)
+
+
+def spans(text):
+    """What a README promises: the ranges in the first line that has a clear one, such as "17.0 to 18.7.1"."""
+    for line in text.splitlines():
+        found = {}
+        for part in [] if re.search(DENIAL, line) else re.split(OTHER_SYSTEMS, line):
+            after = " ".join(re.split(IOS, re.sub(r"[*_`]", "", part), maxsplit=1)[1:])
+            for lowest, highest, beta in SPAN.findall(after):
+                span = f"{lowest if '.' in lowest else lowest + '.0'} to {highest}" + (" beta" if beta else "")
+                low, high = map(numbers, limits(span))
+                if low <= high and all(high < start or low > end for start, end in found.values()):
+                    found[span] = low, high
+        if found:
+            return list(found)
+    return []
+
+
+def limits(span):
+    """Lowest and highest finished version. If a range ends with a test version, it stops right before: 27.2 beta is 27.1.99."""
+    lowest, highest = span.replace("x", "99").split(" to ")
+    if highest.endswith(" beta"):
+        parts = numbers(highest.removesuffix(" beta"))
+        while parts[-1] == 0:
+            parts.pop()
+        highest = ".".join(map(str, ([*parts[:-1], parts[-1] - 1] + [99, 99])[:3]))
+    return lowest, highest
 
 
 def mark(words):
@@ -221,10 +272,14 @@ def proofs(status):
 
 # Judging
 
+VERSIONS, NAMED = "iOS versions in the README", "Methods in the README"
+
+
 def assess(github, project, today):
     """Facts for the report, or None as soon as one of the rules at the top is not met."""
     name, licence = project["full_name"], (project.get("license") or {}).get("spdx_id")
     if (not NAME.fullmatch(name) or project["fork"] or project["archived"] or licence in (None, "NOASSERTION")
+            or not project.get("language")  # no source code at all
             or project["stargazers_count"] < MIN_STARS or age(project["created_at"], today) < MIN_AGE):
         return None
     text = github.readme(name)
@@ -248,8 +303,22 @@ def assess(github, project, today):
         "First download": min(downloads)[:10],
         "Files in the latest release": ", ".join(sorted(downloads[max(downloads)])),
         "Developer": f"on GitHub since {owner['created_at'][:10]}, {owner['followers']} followers",
-        "iOS versions in the README": f"{versions[0]} to {versions[-1]}",
-        "Methods in the README": ", ".join(methods),
+        VERSIONS: spans(text),
+        NAMED: methods,
+    }
+
+
+def unchecked(name, facts, today):
+    """The entry for a new tool. The app shows no link as long as it says `pending`."""
+    developer, title = name.split("/")
+    versions = ", ".join(facts[VERSIONS])
+    return {
+        "id": title.lower(), "name": title, "developer": developer, "url": "https://github.com/" + name,
+        "text": {"de": UNCHECKED["de"].format(versions.replace(" to ", " bis ").replace("beta", "Beta")),
+                 "en": UNCHECKED["en"].format(versions)},
+        "date": today.isoformat(), "pending": True,
+        "ranges": [dict(zip(("minVersion", "maxVersion"), limits(span))) for span in facts[VERSIONS]],
+        "maxA": ANY_CHIP, "maxM": ANY_CHIP,
     }
 
 
@@ -273,7 +342,7 @@ def assess_bypass(github, project, oldest, newest):
         "Stars": project["stargazers_count"],
         "Project since": project["created_at"][:10],
         "Developer": f"on GitHub since {owner['created_at'][:10]}, {owner['followers']} followers",
-        "iOS versions in the README": f"{versions[0]} to {versions[-1]}" if versions else "none",
+        VERSIONS: f"{versions[0]} to {versions[-1]}" if versions else "none",
     }
 
 
@@ -285,6 +354,10 @@ TODO = """Before it gets a link in the app, a person has to check:
 - Apple has not closed the hole in the versions it names.
 - The downloads belong to the public source code, and nothing in them is unexplained."""
 
+DECIDE = ("**Approve it** in `status.json`: enter the text, the iOS versions, the chips and `checked` as you found them, without "
+          "`\"pending\": true`. Only then does the app show a link.\n\n"
+          "**Reject it:** close this issue. If the app lists the tool, it disappears from there, and it is never reported again.")
+
 TODO_BYPASS = """Before the app says anything else about a protection, a person has to check:
 
 - The source code is public and complete. An announcement is not enough.
@@ -293,6 +366,7 @@ TODO_BYPASS = """Before the app says anything else about a protection, a person 
 
 
 def table(facts):
+    facts = {key: ", ".join(value) or "unclear" if isinstance(value, list) else value for key, value in facts.items()}
     return "| Check | Result |\n| --- | --- |\n" + "\n".join(f"| {key} | {value} |" for key, value in facts.items())
 
 
@@ -301,16 +375,16 @@ def plain(word):
     return f"`{word}`" if re.fullmatch(r"[\w.+-]{1,60}", word, re.ASCII) else "(unusual name)"
 
 
-def new_tool(name, facts):
+def new_tool(name, facts, obstacle):
+    place = f"The app does **not** list it yet, because {obstacle}." if obstacle else (
+        "The app now lists it as “New, not checked yet”, without a link.")
     return {"key": f"new:{name}", "title": f"New tool: {name}", "body": f"`{name}` passed the automatic checks. "
-            f"It is **not** in the app and this is not a recommendation.\n\n{table(facts)}\n\n{TODO}\n\n"
-            "Close this issue to ignore the tool for good."}
+            f"{place} This is not a recommendation.\n\n{table(facts)}\n\n{TODO}\n\n{DECIDE}"}
 
 
 def ready_tool(name, facts):
     return {"key": f"ready:{name}", "title": f"Ready for review: {name}", "body": f"The app lists `{name}` as new and "
-            f"without a link. It now meets the automatic rules.\n\n{table(facts)}\n\n{TODO}\n\n"
-            "If everything is fine, add `checked` and remove `\"pending\": true` in `status.json`."}
+            f"without a link. It now meets the automatic rules.\n\n{table(facts)}\n\n{TODO}\n\n{DECIDE}"}
 
 
 def removed_project(name):
@@ -385,7 +459,7 @@ def new_host(host):
 class Watch:
     def __init__(self, github, status, state, today, save):
         self.github, self.status, self.state, self.today, self.save = github, status, state, today, save
-        self.projects, self.problems, self.seen = {}, [], set()
+        self.projects, self.problems, self.seen, self.appledb = {}, [], set(), None
 
     def run(self):
         """Removing comes first and does not depend on the rest. Returns what could not be checked."""
@@ -393,8 +467,12 @@ class Watch:
         for name, reason in self.gone():
             self.remove(name)
             self.save(f"Remove {name}: {reason}")
-        self.seen = set(self.state["ignored"]) | self.github.reported()
-        for reports in (self.listed, self.releases, self.evidence, self.websites, self.new, self.bypasses):
+        issues = self.github.reported()
+        self.seen = {*self.state["ignored"], *issues}
+        for name in self.rejected({key for key, is_open in issues.items() if not is_open}):
+            self.save(f"Remove {name}: rejected")
+        # New tools come last. Once they are listed, no search returns them any more.
+        for reports in (self.listed, self.releases, self.evidence, self.websites, self.bypasses, self.new):
             try:
                 for report in reports():
                     if report["key"] not in self.seen:
@@ -436,8 +514,22 @@ class Watch:
             if same(name_of(entry["sources"][0]["url"]), name):
                 entry.pop("tableURL", None)  # the app would keep reading the device table from there
         status.setdefault("blockedLinks", []).append("https://github.com/" + name)
-        status["updated"] = max(status["updated"], self.today.isoformat())
+        self.touch()
         self.state["projects"].pop(name, None)
+
+    def rejected(self, closed):
+        """Takes tools off the list whose issue was closed before anybody approved them."""
+        for tool in [tool for tool in self.status["tweakTools"] if tool.get("pending")]:
+            name = name_of(tool["url"])
+            if closed & {f"new:{name}", f"ready:{name}"}:
+                # The project stays in the state. That way the search does not find it again, not even under a new name.
+                self.status["tweakTools"].remove(tool)
+                self.touch()
+                yield name
+
+    def touch(self):
+        """The app ignores a list that is older than its own."""
+        self.status["updated"] = max(self.status["updated"], self.today.isoformat())
 
     def listed(self):
         for url in self.status.get("blockedLinks", []):
@@ -450,9 +542,10 @@ class Watch:
             if name not in self.projects:
                 continue
             if tool.get("pending"):
-                facts = assess(self.github, self.projects[name], self.today)
-                if facts:
-                    yield ready_tool(name, facts)
+                if self.seen.isdisjoint({f"new:{name}", f"ready:{name}"}):
+                    facts = assess(self.github, self.projects[name], self.today)
+                    if facts:
+                        yield ready_tool(name, facts)
             elif "matrixURL" not in tool:  # otherwise the app reads the versions itself
                 known, versions = self.state["projects"][name], ios_versions(self.github.readme(name))
                 if versions != known.setdefault("versions", versions):
@@ -495,27 +588,59 @@ class Watch:
 
     def websites(self):
         """Websites of jailbreaks in AppleDB that the app does not open yet."""
-        hosts = set()
-        for jailbreak in self.github.get(APPLEDB) or []:
-            address = urllib.parse.urlsplit(((jailbreak.get("info") or {}).get("website") or {}).get("url") or "")
-            if address.scheme == "https" and HOST.fullmatch(address.hostname or ""):
-                hosts.add(address.hostname)
+        addresses = [urllib.parse.urlsplit(url) for _, url in self.jailbreaks()]
+        hosts = {address.hostname for address in addresses if address.scheme == "https" and HOST.fullmatch(address.hostname or "")}
         yield from map(new_host, sorted(hosts - set(self.status["trustedHosts"]) - {"ios.cfw.guide"}))
 
+    def jailbreaks(self):
+        """Names and websites of all jailbreaks in AppleDB."""
+        if self.appledb is None:
+            self.appledb = [(jailbreak.get("name") or "", ((jailbreak.get("info") or {}).get("website") or {}).get("url") or "")
+                            for jailbreak in self.github.get(APPLEDB) or []]
+        return self.appledb
+
     def new(self):
-        yield from self.search(SEARCHES, MIN_STARS, "new", new_tool,
-                               lambda project: assess(self.github, project, self.today))
+        """Listing comes first. If the report fails after that, `listed` makes up for it at the next run."""
+        for project, facts in self.search(SEARCHES, MIN_STARS, "new", lambda project: assess(self.github, project, self.today)):
+            name, obstacle = project["full_name"], self.obstacle(project["full_name"], facts)
+            if not obstacle:
+                self.status["tweakTools"].append(unchecked(name, facts, self.today))
+                self.state["projects"][name] = {"id": project["id"], "owner": project["owner"]["id"]}
+                self.touch()
+                self.save(f"List {name} as not checked yet")
+            yield new_tool(name, facts, obstacle)
+
+    def obstacle(self, name, facts):
+        """Why a person has to look at a new tool before the app shows it, otherwise None."""
+        title = name.split("/")[1]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{2,30}", title):
+            return "its name is unusual"
+        if any(same(name_of(url), name) for url in self.status.get("blockedLinks", [])):
+            return "it was removed before"
+        if any(same(name_of(url), name) for _, url in self.jailbreaks()):
+            return "it is a jailbreak from AppleDB"
+        known = [jailbreak for jailbreak, _ in self.jailbreaks()] + [entry["title"] for entry in self.status["entries"]]
+        for tool in self.status["tweakTools"]:
+            known += [tool["id"], tool["name"], name_of(tool["url"]).split("/")[1]]
+        if letters(title) in map(letters, known):
+            return "a jailbreak or something else in the app already has this name"
+        if COMMON.issuperset(facts[NAMED]):
+            return "its README names no way around a jailbreak"
+        if not facts[VERSIONS]:
+            return "its README names no clear range of iOS versions"
+        return None
 
     def bypasses(self):
         entries = [entry for entry in self.status["entries"] if entry.get("layers")]
         if entries:
             oldest = min((entry["minVersion"] for entry in entries), key=numbers)
             newest = max((entry["maxVersion"] for entry in entries), key=numbers)
-            yield from self.search(BYPASS_SEARCHES, MIN_STARS_BYPASS, "bypass", new_bypass,
-                                   lambda project: assess_bypass(self.github, project, oldest, newest))
+            for project, facts in self.search(BYPASS_SEARCHES, MIN_STARS_BYPASS, "bypass",
+                                              lambda project: assess_bypass(self.github, project, oldest, newest)):
+                yield new_bypass(project["full_name"], facts)
 
-    def search(self, searches, stars, kind, report, judge):
-        """Reports about projects that are not linked yet, most stars first."""
+    def search(self, searches, stars, kind, judge):
+        """Projects that are not linked yet and their facts, most stars first."""
         created, pushed = (self.today - datetime.timedelta(days) for days in (400, 120))
         rules = f"in:name,description,readme stars:>={stars} created:>{created} pushed:>{pushed}"
         found = {}
@@ -530,7 +655,7 @@ class Watch:
             if count < MAX_NEW and f"{kind}:{project['full_name']}" not in self.seen:
                 facts = judge(project)
                 if facts:
-                    yield report(project["full_name"], facts)
+                    yield project, facts
                     count += 1
 
 
@@ -563,7 +688,7 @@ def main():
         commit(ROOT, message)
 
     if dry:
-        github.reported = set
+        github.reported = dict
         github.report = lambda report: print(f"\n{report['title']}\n{report['body']}\n")
     try:
         problems = Watch(github, status, state, datetime.datetime.now(datetime.timezone.utc).date(), save).run()

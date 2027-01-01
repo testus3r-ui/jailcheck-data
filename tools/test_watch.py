@@ -8,7 +8,7 @@ SEARCH = "search/repositories"
 
 def project(name, number, owner=10, **changes):
     return {"id": number, "full_name": name, "owner": {"id": owner, "login": name.split("/")[0]}, "fork": False,
-            "archived": False, "license": {"spdx_id": "GPL-3.0"}, "stargazers_count": 500,
+            "archived": False, "license": {"spdx_id": "GPL-3.0"}, "language": "Swift", "stargazers_count": 500,
             "created_at": "2026-10-01T00:00:00Z", **changes}
 
 
@@ -64,9 +64,9 @@ class Server:
 class Case(unittest.TestCase):
     def setUp(self):
         self.status = {"updated": "2026-12-30", "trustedHosts": ["github.com"],
-                       "tweakTools": [{"id": "alpha", "url": "https://github.com/dev/Alpha"},
-                                      {"id": "beta", "url": "https://github.com/dev/Beta"}],
-                       "entries": [{"tableURL": "https://raw.githubusercontent.com/team/Exploit/HEAD/readme.md", "sources": [
+                       "tweakTools": [{"id": "alpha", "name": "Alpha Plus", "url": "https://github.com/dev/Alpha"},
+                                      {"id": "beta", "name": "Beta", "url": "https://github.com/dev/Beta"}],
+                       "entries": [{"title": "Exploit", "tableURL": "https://raw.githubusercontent.com/team/Exploit/HEAD/readme.md", "sources": [
                            {"id": "exploit", "url": EXPLOIT}, {"id": "apple", "url": "https://support.apple.com/1"},
                            {"id": "alpha", "url": NOTES}], "minVersion": "27.0", "maxVersion": "27.2.1",
                            "layers": [{"sources": ["exploit", "apple"]}, {"sources": ["alpha"]}]}]}
@@ -92,10 +92,10 @@ class Case(unittest.TestCase):
     def tools(self):
         return [tool["id"] for tool in self.status["tweakTools"]]
 
-    def assertUntouched(self):
+    def assertUntouched(self, updated="2026-12-30"):
         self.assertEqual(self.tools, ["alpha", "beta"])
         self.assertNotIn("blockedLinks", self.status)
-        self.assertEqual(self.status["updated"], "2026-12-30")
+        self.assertEqual(self.status["updated"], updated)
 
 
 class Listed(Case):
@@ -250,7 +250,7 @@ class Versions(Case):
             self.assertIn(part, self.text())
         self.assertUntouched()
         self.assertEqual(self.saves, [])
-        reported = [{"body": self.text(), "user": {"login": watch.BOT}}]
+        reported = [{"body": self.text(), "state": "open", "user": {"login": watch.BOT}}]
         later = release("4.0", "Alpha.ipa", date="2027-01-01T00:00:00Z")
         self.run_check(self.published(newest, later, repos__me__data__issues=reported))
         self.assertEqual(self.issues, [], "a daily release must not flood anybody")
@@ -329,22 +329,119 @@ class New(Case):
         server.answers.update({**answers, **{key.replace("__", "/"): value for key, value in changes.items()}})
         return server
 
-    def test_reported_once_and_never_listed(self):
-        self.assertEqual(self.run_check(self.finding()), [])
+    def mark(self, kind="new", state="open", who=watch.BOT):
+        return [{"body": f"text\n\n<!-- watch:{kind}:new/Tool -->", "state": state, "user": {"login": who}}]
+
+    def test_listed_without_a_link_and_reported(self):
+        found = project("new/Tool", 50, 500, description="Get it at evil.example", homepage="https://evil.example")
+        self.assertEqual(self.run_check(self.finding(found)), [])
+        self.assertEqual(self.status["tweakTools"][2:], [{
+            "id": "tool", "name": "Tool", "developer": "new", "url": "https://github.com/new/Tool", "text": {
+                "de": "Bei der täglichen Suche gefunden. Ob es auf deinem Gerät läuft und ob es sicher ist, ist noch nicht geprüft. "
+                      "Auf der Projektseite steht: iOS 26.0 bis 27.3.1.",
+                "en": "Found by the daily search. Whether it runs on your device and whether it is safe has not been checked yet. "
+                      "The project page says: iOS 26.0 to 27.3.1."},
+            "date": "2027-01-01", "pending": True, "ranges": [{"minVersion": "26.0", "maxVersion": "27.3.1"}], "maxA": 99, "maxM": 99}])
+        self.assertEqual((self.status["updated"], self.state["projects"]["new/Tool"]), ("2027-01-01", {"id": 50, "owner": 500}))
+        message, status, state, issues = self.saves[0]
+        self.assertEqual((message, len(status["tweakTools"]), issues), ("List new/Tool as not checked yet", 3, 0), "saved before it is reported")
+        self.assertIn("new/Tool", state["projects"], "protected against a takeover from the start")
         self.assertEqual(self.issues, ["New tool: new/Tool"])
-        self.assertUntouched()
-        self.assertEqual(self.saves, [])
         self.assertEqual(self.server.sent[0][1]["assignees"], ["me"], "otherwise nobody is notified")
         text = self.server.sent[0][1]["body"]
-        for part in ("not** in the app", "GPL-3.0", "26.0 to 27.3.1", "respring, sandbox escape", ".ipa", "<!-- watch:new:new/Tool -->"):
+        for part in ("now lists it as “New, not checked yet”, without a link", "GPL-3.0", "26.0 to 27.3.1", "respring, sandbox escape", ".ipa",
+                     "**Approve it**", "**Reject it:** close this issue", "<!-- watch:new:new/Tool -->"):
             self.assertIn(part, text)
+        self.assertNotIn("evil", json.dumps(self.status) + text)
+
+    def test_listed_only_for_the_versions_it_promises(self):
+        text = "respring, airlift\n**iOS 17.0 – 18.7.1** and 26.0 – 27.2 beta 2\nPatched in iOS 27.2 beta 3"
+        self.run_check(self.finding(repos__new__Tool__readme=readme(text)))
+        tool = self.status["tweakTools"][2]
+        self.assertEqual(tool["ranges"], [{"minVersion": "17.0", "maxVersion": "18.7.1"}, {"minVersion": "26.0", "maxVersion": "27.1.99"}])
+        self.assertTrue(tool["text"]["de"].endswith("iOS 17.0 bis 18.7.1, 26.0 bis 27.2 Beta."))
+        self.assertTrue(tool["text"]["en"].endswith("iOS 17.0 to 18.7.1, 26.0 to 27.2 beta."))
+        self.assertIn("| iOS versions in the README | 17.0 to 18.7.1, 26.0 to 27.2 beta |", self.server.sent[0][1]["body"])
+
+    def test_claim_about_a_protection_is_reported_as_well(self):
+        self.run_check(self.finding(repos__new__Tool__readme=readme(GOOD + "\nA SPTM bypass.")))
+        self.assertEqual((self.tools, self.issues), (["alpha", "beta", "tool"], ["Possible bypass: new/Tool", "New tool: new/Tool"]))
+
+    def test_stays_as_it_is_until_a_person_decides(self):
+        self.run_check(self.finding())
+        before, self.saves = copy.deepcopy(self.status), []
+        for _ in range(2):
+            self.assertEqual(self.run_check(self.finding(repos__new__Tool=project("new/Tool", 50, 500), repos__me__data__issues=self.mark())), [])
+            self.assertEqual((self.issues, self.saves, self.status), ([], [], before))
+        self.run_check(self.finding(repos__new__Tool=project("new/Tool", 50, 666), repos__me__data__issues=self.mark()))
+        self.assertEqual((self.tools, self.issues), (["alpha", "beta"], ["Removed: new/Tool"]))
+
+    def test_report_is_made_up_for(self):
+        server = self.finding(repos__me__data__issues=([], 500))
+        with self.assertRaises(urllib.error.HTTPError):
+            self.run_check(server)
+        self.assertEqual((self.tools, len(self.saves)), (["alpha", "beta", "tool"], 1))
+        self.run_check(self.finding(repos__new__Tool=project("new/Tool", 50, 500)))
+        self.assertEqual((self.tools, self.issues), (["alpha", "beta", "tool"], ["Ready for review: new/Tool"]))
+
+    def test_closing_the_issue_rejects_a_tool(self):
+        known = {"repos__new__Tool": project("new/Tool", 50, 500)}
+        for kind in ("new", "ready"):
+            with self.subTest(kind):
+                self.setUp()
+                self.run_check(self.finding())
+                self.saves, closed = [], self.mark(kind, "closed")
+                self.assertEqual(self.run_check(self.finding(**known, repos__me__data__issues=closed)), [])
+                self.assertEqual((self.issues, [save[0] for save in self.saves]), ([], ["Remove new/Tool: rejected"]))
+                self.assertUntouched(updated="2027-01-01")
+                # Neither found again nor under a new name.
+                for name in ("new/Tool", "new/Other"):
+                    server = self.finding(project(name, 50, 500), **known, repos__me__data__issues=closed)
+                    server.answers.update({f"repos/{name}/readme": readme(GOOD), f"repos/{name}/releases": releases("Tool.ipa")})
+                    self.run_check(server)
+                    self.assertEqual(self.issues, [])
+                    self.assertUntouched(updated="2027-01-01")
+
+    def test_nobody_else_can_reject_a_tool(self):
+        self.run_check(self.finding())
+        for issues in (self.mark("new", "closed", "stranger"), self.mark("new", "closed", "stranger") + self.mark(), self.mark("new", "closed") + self.mark()):
+            self.run_check(self.finding(repos__new__Tool=project("new/Tool", 50, 500), repos__me__data__issues=issues))
+            self.assertEqual(self.tools, ["alpha", "beta", "tool"])
+
+    def test_closing_the_issue_keeps_an_approved_tool(self):
+        self.run_check(self.finding())
+        del self.status["tweakTools"][2]["pending"]
+        self.run_check(self.finding(repos__new__Tool=project("new/Tool", 50, 500), repos__me__data__issues=self.mark("new", "closed")))
+        self.assertEqual((self.tools, self.issues), (["alpha", "beta", "tool"], []))
+
+    def test_reported_but_not_listed(self):
+        jailbreak = [{"name": "Un c0ver"}, {"name": "T", "info": {"website": {"url": "https://github.com/New/tool/releases"}}}]
+        for reason, name, changes in (
+            ("unusual", "new/evil.example", {}), ("unusual", "new/" + "x" * 31, {}), ("already has this name", "new/al-pha", {}),
+            ("already has this name", "new/BETA", {}), ("already has this name", "new/alphaplus", {}), ("already has this name", "new/Exploit", {}),
+            ("already has this name", "new/unc0ver", {watch.APPLEDB: jailbreak}),
+            ("jailbreak from AppleDB", "new/Tool", {watch.APPLEDB: jailbreak}), ("removed before", "new/Tool", {}),
+            ("no way around", "new/Tool", {"repos/new/Tool/readme": readme("iOS 26.0 - 27.0: a SpringBoard tweak, respring afterwards")}),
+            ("no clear range", "new/Tool", {"repos/new/Tool/readme": readme("respring, airlift\niOS 27.0. Not supported: iOS 27.1 - 27.2")}),
+        ):
+            with self.subTest(f"{reason}: {name}"):
+                self.setUp()
+                if reason == "removed before":
+                    self.status["blockedLinks"] = ["https://github.com/NEW/Tool"]
+                self.state["ignored"] = ["gone:NEW/Tool"]
+                before, server = copy.deepcopy(self.status), self.finding(project(name, 50, 500))
+                server.answers.update({f"repos/{name}/readme": readme(GOOD), f"repos/{name}/releases": releases("Tool.ipa"), **changes})
+                self.assertEqual(self.run_check(server), [])
+                self.assertEqual((self.issues, self.status, self.saves), ([f"New tool: {name}"], before, []))
+                self.assertRegex(self.server.sent[0][1]["body"], r"does \*\*not\*\* list it yet, because [^.]*" + reason)
 
     def test_known_ones_are_not_reported_again(self):
-        mark = {"body": "text\n\n<!-- watch:new:new/Tool -->", "state": "closed"}
         for who, expected in ((watch.BOT, []), ("stranger", ["New tool: new/Tool"])):
             with self.subTest(who):
-                self.run_check(self.finding(repos__me__data__issues=[{**mark, "user": {"login": who}}]))
+                self.setUp()
+                self.run_check(self.finding(repos__me__data__issues=self.mark(state="closed", who=who)))
                 self.assertEqual(self.issues, expected)
+        self.setUp()
         self.state["ignored"] = ["new:new/Tool"]
         self.run_check(self.finding())
         self.assertEqual(self.issues, [])
@@ -354,7 +451,7 @@ class New(Case):
     def test_every_rule_counts(self):
         bad = {
             "fork": dict(fork=True), "archived": dict(archived=True), "no licence": dict(license=None),
-            "unclear licence": dict(license={"spdx_id": "NOASSERTION"}), "few stars": dict(stargazers_count=99),
+            "unclear licence": dict(license={"spdx_id": "NOASSERTION"}), "no source code": dict(language=None), "few stars": dict(stargazers_count=99),
             "too new": dict(created_at="2026-12-03T00:00:00Z"), "odd name": dict(full_name="new/Tool<b>"),
         }
         for reason, changes in bad.items():
@@ -383,6 +480,7 @@ class New(Case):
             server.answers.update({f"repos/{name}/readme": readme(GOOD), f"repos/{name}/releases": releases("Tool.ipa")})
         self.run_check(server)
         self.assertEqual(self.issues, [f"New tool: new/Tool{number}" for number in (7, 6, 5, 4, 3)])
+        self.assertEqual(self.tools, ["alpha", "beta", "tool7", "tool6", "tool5", "tool4", "tool3"])
 
     def test_search_trouble_is_visible_but_harmless(self):
         problems = self.run_check(self.finding(**{SEARCH.replace("/", "__"): 503, "repos__dev__Alpha__readme": readme("iOS 27.4")}))
@@ -513,6 +611,30 @@ class Reading(unittest.TestCase):
         text = "iOS 26.0–27.4 beta, iPadOS 18.7.1\nmacOS 15.6 and Ubuntu 24.04\nv1.17.0 for iOS 27.0.1.\nbios 22.1\niOS 27.123 1.26.3"
         self.assertEqual(watch.ios_versions(text), ["18.7.1", "26.0", "27.0.1", "27.4"])
 
+    def test_ranges(self):
+        for line, expected in {
+            # As real projects write it.
+            "**iPhone and iPad running iOS/iPadOS 17.0 – 18.7.1, or 26.0 – 26.0.1.**": ["17.0 to 18.7.1", "26.0 to 26.0.1"],
+            "Utilizes DarkSword. iOS 17.0 - iOS 18.7.1 & iOS 26.0.x, excluding M5 and A19.": ["17.0 to 18.7.1"],
+            "Supports iOS versions 14.0 through 18.0/18.1b4": ["14.0 to 18.0"],
+            "- iOS **16.0–27.4 Beta 1**": ["16.0 to 27.4 beta"], "Themes directly on iOS (18.0 – 27.2 beta 2).": ["18.0 to 27.2 beta"],
+            "Customize iOS 17 to 26.x without a jailbreak": ["17.0 to 26.x"],
+            "Supports iOS 17.0 - 27.4 beta 1. Some features need the Unlock (iOS 17.0 - 18.7.1)": ["17.0 to 27.4 beta"],
+            # Other systems, other numbers, no range, and nothing at all.
+            "Needs macOS 14.0 - 15.0 and iOS 26.0 - 27.2": ["26.0 to 27.2"], "iOS 26.0 - 27.2, Xcode 26.1 - 26.3": ["26.0 to 27.2"],
+            "iOS 18.5 - 17.0": [], "iOS 27.0 beta 1 - 27.0 beta 4": [], "iOS 27.2 beta 1 – beta 2": [], "iOS 15 – 18": [], "iOS 27.0": [],
+            "Version 1.17.0 - 18.1 for iOS": [], "iOS: 2.17.0 - 18.1.2.3": [], "17.0 - 18.1": [], "": [],
+            # It does not work there.
+            "iOS 27.2 - 27.3: ❌": [], "Patched in iOS 27.2 - 27.3": [], "iOS 27.2 - 27.3 is not supported": [], "It doesn’t run on iOS 27.2 - 27.3": [],
+        }.items():
+            self.assertEqual(watch.spans(line), expected, line)
+        self.assertEqual(watch.spans("# Tool\niOS 27.0\nNot for iOS 18.0 - 18.5\niOS 26.0 - 26.1\niOS 17.0 - 17.1"), ["26.0 to 26.1"], "first line that fits")
+
+    def test_limits(self):
+        for span, highest in (("17.0 to 18.7.1", "18.7.1"), ("17.0 to 26.x", "26.99"), ("17.0 to 26.0.x", "26.0.99"), ("17.0 to 27.2 beta", "27.1.99"),
+                              ("17.0 to 27.0 beta", "26.99.99"), ("17.0 to 27.2.1 beta", "27.2.0")):
+            self.assertEqual(watch.limits(span), ("17.0", highest))
+
     def test_names(self):
         for url, name in (("https://github.com/a/b", "a/b"), ("https://github.com/a/b/releases/tag/3", "a/b"), ("https://github.com/a", None),
                           ("https://github.com.evil.org/a/b", None), ("https://support.apple.com/a/b", None), ("https://github.com/a/b%20c", None)):
@@ -588,6 +710,8 @@ class Files(unittest.TestCase):
                 self.assertEqual(len(set(combinations)), len(combinations))
                 if tool.get("pending"):
                     continue
+                self.assertNotIn("has not been checked yet", tool["text"]["en"], "an approved tool needs its own text")
+                self.assertLess(max(tool.get("maxA", 0), tool.get("maxM", 0)), watch.ANY_CHIP, "an approved tool needs its real chips")
                 checked = tool["checked"]
                 datetime.date.fromisoformat(checked["date"])
                 self.assertNotEqual(watch.plain(checked["version"]), "(unusual name)")
