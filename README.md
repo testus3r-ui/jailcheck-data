@@ -1,6 +1,6 @@
 # JailCheck status data
 
-`status.json` contains the curated assessments used by the JailCheck app. The app loads it when opened and during background checks. Once a day, a small script looks for new tweak tools and for news about the protections.
+`status.json` contains the curated assessments used by the JailCheck app. The app loads it when opened and during background checks. Every day, a small script looks for new tweak tools and for news about the protections.
 
 This repository contains only text, links and that script: no exploits, no jailbreak software and no IPAs. JailCheck is not affiliated with Apple or with any of the linked projects.
 
@@ -44,7 +44,7 @@ Without evidence the state is `unverified`, and the app shows â€œNot verifiableâ
 
 ## Daily check
 
-Once a day, GitHub runs `tools/watch.py`. It never adds or approves anything. It can only
+GitHub runs `tools/watch.py` twice a day, because it sometimes skips a scheduled run. It never adds or approves anything. It can only
 
 - **remove a tool** if its project is gone, was replaced or belongs to another account. Its address moves to `blockedLinks`, and the app no longer links it anywhere,
 - **open an issue** if
