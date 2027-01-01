@@ -1,2 +1,0 @@
-# Legal notice (Impressum). Lines starting with # are not shown.
-# Add text below, for example name and address, and the page appears under "Info".
