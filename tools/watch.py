@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks every day whether the listed tools are still the same projects, and looks for new ones.
+"""Checks every day whether the listed tools are still the same projects, and looks for new ones and new versions.
 Also looks for projects that claim to get past a protection, and for changed evidence about protections.
 
 Runs on GitHub, see .github/workflows/watch.yml. It never adds or approves anything. It can only
@@ -192,6 +192,11 @@ def claims(text):
     return sorted(found)
 
 
+def files_of(release):
+    """Fingerprint of every file. Old uploads have no checksum, but a replaced file always gets a new number."""
+    return {file["name"]: file.get("digest") or f"id:{file['id']}" for file in release["assets"]}
+
+
 def watched(status):
     """Names of all linked projects: tools first, then sources. Blocked ones are done."""
     urls = [tool["url"] for tool in status["tweakTools"]]
@@ -291,6 +296,11 @@ def table(facts):
     return "| Check | Result |\n| --- | --- |\n" + "\n".join(f"| {key} | {value} |" for key, value in facts.items())
 
 
+def plain(word):
+    """A name given by somebody else, but only if it cannot contain a message or a link."""
+    return f"`{word}`" if re.fullmatch(r"[\w.+-]{1,60}", word, re.ASCII) else "(unusual name)"
+
+
 def new_tool(name, facts):
     return {"key": f"new:{name}", "title": f"New tool: {name}", "body": f"`{name}` passed the automatic checks. "
             f"It is **not** in the app and this is not a recommendation.\n\n{table(facts)}\n\n{TODO}\n\n"
@@ -300,7 +310,7 @@ def new_tool(name, facts):
 def ready_tool(name, facts):
     return {"key": f"ready:{name}", "title": f"Ready for review: {name}", "body": f"The app lists `{name}` as new and "
             f"without a link. It now meets the automatic rules.\n\n{table(facts)}\n\n{TODO}\n\n"
-            "If everything is fine, remove `\"pending\": true` in `status.json`."}
+            "If everything is fine, add `checked` and remove `\"pending\": true` in `status.json`."}
 
 
 def removed_project(name):
@@ -322,6 +332,28 @@ def changed_versions(name, old, new):
     return {"key": f"versions:{name}:{mark(' '.join(new))}", "title": f"iOS versions changed: {name}",
             "body": f"The README of `{name}` names different iOS versions than before.\n\n" + "\n".join(lines)
             + "\n\nIf the supported versions changed, update the tool in `status.json`."}
+
+
+def new_version(name, known, release):
+    return {"key": f"release:{name}:{known['version']}", "title": f"New version: {name}", "body": f"The app says which "
+            f"version of `{name}` was checked. There is a newer one now.\n\n"
+            + table({"Checked": f"{plain(known['version'])} on {known['date']}", "Newest": plain(release["tag_name"]),
+                     "Published": release["published_at"][:10], "Files": ", ".join(map(plain, sorted(files_of(release))))})
+            + "\n\n**Nothing was changed** in the app. Look at the source code of the new version, then update `checked` in "
+            "`status.json`. Until then, no other new version of this tool is reported."}
+
+
+def changed_files(name, known, files):
+    before = known["files"]
+    lines = [f"- {title}: {', '.join(map(plain, sorted(found)))}" for title, found in (
+        ("Replaced", [file for file in files if file in before and files[file] != before[file]]),
+        ("Added", files.keys() - before), ("Gone", before.keys() - files)) if found]
+    now = mark(" ".join(sorted(map(" ".join, files.items()))))
+    return {"key": f"files:{name}:{known['version']}:{now}", "title": f"Files changed: {name}",
+            "body": f"**Please look at this soon.** The files of `{name}`, version {plain(known['version'])}, are no longer the "
+            "ones that were checked.\n\n" + "\n".join(lines) + "\n\nDevelopers sometimes replace a broken file. It can also mean "
+            "that somebody else got into the account. **Nothing was changed** in the app.\n\nIf everything is fine, update "
+            "`checked` in `status.json`. Otherwise add `\"pending\": true` to the tool there, and the app no longer links it."}
 
 
 def new_bypass(name, facts):
@@ -362,7 +394,7 @@ class Watch:
             self.remove(name)
             self.save(f"Remove {name}: {reason}")
         self.seen = set(self.state["ignored"]) | self.github.reported()
-        for reports in (self.listed, self.evidence, self.websites, self.new, self.bypasses):
+        for reports in (self.listed, self.releases, self.evidence, self.websites, self.new, self.bypasses):
             try:
                 for report in reports():
                     if report["key"] not in self.seen:
@@ -426,6 +458,23 @@ class Watch:
                 if versions != known.setdefault("versions", versions):
                     yield changed_versions(name, known["versions"], versions)
                     known["versions"] = versions  # only reached once the report exists
+
+    def releases(self):
+        """Checked files that were replaced afterwards, and versions that are newer than the checked one."""
+        checked = {name_of(tool["url"]): tool["checked"] for tool in self.status["tweakTools"] if tool.get("checked")}
+        for name, known in checked.items():
+            if name not in self.projects:
+                continue
+            release = self.github.get(f"repos/{name}/releases/tags/{urllib.parse.quote(known['version'], safe='')}")
+            files = files_of(release) if release else {}
+            if files != known["files"]:
+                yield changed_files(name, known, files)
+            since, test = (release["published_at"], release["prerelease"]) if release else (known["date"], True)
+            newer = [other for other in self.github.get(f"repos/{name}/releases?per_page=100") or []
+                     if other["assets"] and not other["draft"] and other["published_at"] > since
+                     and other["prerelease"] <= test]  # no test versions after a finished one
+            if newer:
+                yield new_version(name, known, max(newer, key=lambda other: other["published_at"]))
 
     def evidence(self):
         """What the projects behind the protections say about them."""

@@ -20,6 +20,11 @@ def releases(*files, date="2026-11-01T00:00:00Z", draft=False, text=None):
     return [{"published_at": date, "draft": draft, "body": text, "assets": [{"name": file} for file in files]}]
 
 
+def release(tag, *files, date="2026-11-01T00:00:00Z", **changes):
+    return {"tag_name": tag, "published_at": date, "draft": False, "prerelease": False, "body": None,
+            "assets": [{"name": file, "id": 5, "digest": "sha256:" + tag} for file in files], **changes}
+
+
 OWNER = {"created_at": "2020-01-01T00:00:00Z", "followers": 900}
 EXPLOIT, NOTES = "https://github.com/team/Exploit", "https://github.com/dev/alpha/releases/tag/1"
 GOOD = "A toolbox with respring and a sandbox escape.\nSupports iOS 26.0 - 27.3.1"
@@ -214,6 +219,106 @@ class Listed(Case):
         self.state["saved"] = "2026-12-02"
         self.run_check(Server())
         self.assertEqual((len(self.saves), self.state["saved"]), (1, "2027-01-01"))
+
+
+class Versions(Case):
+    LATER = "2026-12-31T00:00:00Z"
+
+    def setUp(self):
+        super().setUp()
+        self.known = self.status["tweakTools"][0]["checked"] = {
+            "version": "1.0", "date": "2026-12-30", "files": {"Alpha.ipa": "sha256:1.0"}}
+
+    def published(self, *others, checked=release("1.0", "Alpha.ipa"), **changes):
+        own = [] if checked == 404 else [checked]
+        return Server(**{"repos__dev__Alpha__releases__tags__1.0": checked, "repos__dev__Alpha__releases": [*others, *own], **changes})
+
+    def text(self):
+        return self.server.sent[0][1]["body"]
+
+    def test_quiet_as_long_as_nothing_changes(self):
+        self.assertEqual(self.run_check(self.published()), [])
+        self.assertEqual((self.issues, self.saves), ([], []))
+
+    def test_only_one_report_for_each_checked_version(self):
+        newest = release("3.0", "Alpha.ipa", "Notes.txt", date="2026-12-31T09:00:00Z")
+        server = self.published(release("2.0", "Alpha.ipa", date=self.LATER), newest)
+        self.assertEqual(self.run_check(server), [])
+        self.assertEqual(self.issues, ["New version: dev/Alpha"])
+        for part in ("| Checked | `1.0` on 2026-12-30 |", "| Newest | `3.0` |", "| Published | 2026-12-31 |",
+                     "| `Alpha.ipa`, `Notes.txt` |", "Nothing was changed", "<!-- watch:release:dev/Alpha:1.0 -->"):
+            self.assertIn(part, self.text())
+        self.assertUntouched()
+        self.assertEqual(self.saves, [])
+        reported = [{"body": self.text(), "user": {"login": watch.BOT}}]
+        later = release("4.0", "Alpha.ipa", date="2027-01-01T00:00:00Z")
+        self.run_check(self.published(newest, later, repos__me__data__issues=reported))
+        self.assertEqual(self.issues, [], "a daily release must not flood anybody")
+        self.known.update(version="3.0", files=watch.files_of(newest))
+        self.run_check(self.published(newest, later, repos__me__data__issues=reported, **{"repos__dev__Alpha__releases__tags__3.0": newest}))
+        self.assertEqual(self.issues, ["New version: dev/Alpha"])
+
+    def test_what_is_no_new_version(self):
+        for reason, other in {
+            "older": release("0.9", "Alpha.ipa", date="2026-10-01T00:00:00Z"), "without files": release("2.0", date=self.LATER),
+            "draft": release("2.0", "Alpha.ipa", date=self.LATER, draft=True),
+            "test version": release("2.0", "Alpha.ipa", date=self.LATER, prerelease=True),
+        }.items():
+            with self.subTest(reason):
+                self.assertEqual(self.run_check(self.published(other)), [])
+                self.assertEqual(self.issues, [])
+
+    def test_everything_counts_after_a_test_version(self):
+        for prerelease in (True, False):
+            with self.subTest(prerelease):
+                other = release("2.0", "Alpha.ipa", date=self.LATER, prerelease=prerelease)
+                self.run_check(self.published(other, checked=release("1.0", "Alpha.ipa", prerelease=True)))
+                self.assertEqual(self.issues, ["New version: dev/Alpha"])
+
+    def test_changed_files_are_reported(self):
+        replaced = release("1.0", "Alpha.ipa")
+        replaced["assets"][0]["digest"] = "sha256:other"
+        keys = set()
+        for line, now in {"Replaced: `Alpha.ipa`": replaced, "Added: `More.ipa`": release("1.0", "Alpha.ipa", "More.ipa"),
+                          "Gone: `Alpha.ipa`": release("1.0"), "Gone: `Alpha.ipa` ": 404}.items():
+            with self.subTest(line):
+                self.assertEqual(self.run_check(self.published(checked=now)), [])
+                self.assertEqual(self.issues, ["Files changed: dev/Alpha"])
+                self.assertIn(f"\n\n- {line.strip()}\n\n", self.text())
+                self.assertUntouched()
+                keys.add(self.text().split("<!-- ")[1])
+        self.assertEqual(len(keys), 3, "another change is another report")
+
+    def test_withdrawn_version(self):
+        older = release("0.9", "Alpha.ipa", date="2026-10-01T00:00:00Z")
+        self.run_check(self.published(older, checked=404))
+        self.assertEqual(self.issues, ["Files changed: dev/Alpha"], "an older version is not a new one")
+        self.run_check(self.published(release("1.1", "Alpha.ipa", date=self.LATER), older, checked=404))
+        self.assertEqual(self.issues, ["Files changed: dev/Alpha", "New version: dev/Alpha"])
+
+    def test_old_files_without_a_checksum(self):
+        self.known["files"] = {"Alpha.ipa": "id:5"}
+        for number, expected in ((5, []), (6, ["Files changed: dev/Alpha"])):
+            with self.subTest(number):
+                self.run_check(self.published(checked=release("1.0", assets=[{"name": "Alpha.ipa", "id": number, "digest": None}])))
+                self.assertEqual(self.issues, expected)
+
+    def test_names_cannot_contain_a_message(self):
+        self.run_check(self.published(release("2.0/<b>@eve", "see evil.example/eve", date=self.LATER)))
+        self.assertIn("| Newest | (unusual name) |", self.text())
+        self.assertNotIn("eve", self.text())
+
+    def test_two_entries_for_one_project(self):
+        self.status["tweakTools"].append({**self.status["tweakTools"][0], "id": "alpha-old"})
+        self.run_check(self.published(release("2.0", "Alpha.ipa", date=self.LATER)))
+        self.assertEqual(self.issues, ["New version: dev/Alpha"])
+        self.run_check(self.published(repos__dev__Alpha=404))
+        self.assertEqual(self.tools, ["beta"])
+
+    def test_trouble_is_visible_but_harmless(self):
+        server = self.published(checked=503, repos__dev__Beta__readme=readme("iOS 27.4"))
+        self.assertEqual(len(self.run_check(server)), 1)
+        self.assertEqual(self.issues, ["iOS versions changed: dev/Beta"])
 
 
 class New(Case):
@@ -475,6 +580,24 @@ class Files(unittest.TestCase):
                 self.assertTrue(tool.get("ranges") or tool.get("targets"))
                 self.assertIn(tool.get("pending", True), (True, False))
                 datetime.date.fromisoformat(tool["date"])
+                for report in tool.get("reports", []):
+                    self.assertRegex(report["device"], r"^(iPhone|iPad)\d+,\d+$")
+                    self.assertRegex(report["build"], r"^\d\d[A-Z]\d+$", "test versions of iOS do not count")
+                    self.assertTrue(watch.same(watch.name_of(report["url"]), watch.name_of(tool["url"])))
+                combinations = [(report["device"], report["build"]) for report in tool.get("reports", [])]
+                self.assertEqual(len(set(combinations)), len(combinations))
+                if tool.get("pending"):
+                    continue
+                checked = tool["checked"]
+                datetime.date.fromisoformat(checked["date"])
+                self.assertNotEqual(watch.plain(checked["version"]), "(unusual name)")
+                self.assertTrue(checked["files"])
+                for file, known in checked["files"].items():
+                    self.assertNotEqual(watch.plain(file), "(unusual name)")
+                    self.assertRegex(known, r"^(sha256:[0-9a-f]{64}|id:\d+)$")
+                for other in tools:
+                    if other["url"] == tool["url"]:
+                        self.assertEqual(other["checked"], checked, "both entries mean the same files")
         for entry in self.status["entries"]:
             for source in entry["sources"]:
                 self.assertRegex(source["url"], r"^https://(support\.apple\.com|security\.apple\.com|github\.com)/")
@@ -502,7 +625,7 @@ class Files(unittest.TestCase):
                 watch.Watch(None, status, {"projects": {}}, TODAY, None).remove(name)
                 self.assertEqual(status.pop("blockedLinks"), self.status.get("blockedLinks", []) + ["https://github.com/" + name])
                 expected = {**self.status, "updated": max(self.status["updated"], "2027-01-01"),
-                            "tweakTools": [other for other in self.status["tweakTools"] if other is not tool]}
+                            "tweakTools": [other for other in self.status["tweakTools"] if other["url"] != tool["url"]]}
                 expected.pop("blockedLinks", None)
                 self.assertEqual(status, expected)
 
