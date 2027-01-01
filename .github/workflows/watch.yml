@@ -5,6 +5,7 @@ name: Daily check
 on:
   schedule:
     - cron: "23 5 * * *"
+    - cron: "41 17 * * *"  # GitHub sometimes skips a scheduled run
   workflow_dispatch:
 
 permissions:
