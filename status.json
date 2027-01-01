@@ -10,7 +10,7 @@
     "de": "Öffentlicher Kernel-Exploit, aber kein Jailbreak. Er läuft nur auf Geräten und Builds aus der Gerätetabelle der Entwickler. Die Lücke ist laut Entwicklern seit iOS 27.3 geschlossen.",
     "en": "Public kernel exploit, but not a jailbreak. It only runs on devices and builds in the developers’ device table. According to the developers, the bug is fixed as of iOS 27.3."
    },
-   "date": "2026-12-30",
+   "date": "2027-01-01",
    "sources": [
     {
      "id": "terminus",

@@ -1,6 +1,6 @@
 # JailCheck status data
 
-`status.json` contains the curated assessments used by the JailCheck app. The app loads it when opened and during background checks. A small script looks for new tweak tools once a day.
+`status.json` contains the curated assessments used by the JailCheck app. The app loads it when opened and during background checks. Once a day, a small script looks for new tweak tools and for news about the protections.
 
 This repository contains only text, links and that script: no exploits, no jailbreak software and no IPAs. JailCheck is not affiliated with Apple or with any of the linked projects.
 
@@ -8,7 +8,7 @@ This repository contains only text, links and that script: no exploits, no jailb
 | --- | --- |
 | `status.json` | Status data. It must stay in the top folder, because the app expects it there |
 | `tools/watch.py` | Daily check, see below |
-| `tools/watch_state.json` | What the daily check remembers: approved project and account numbers, ignored findings |
+| `tools/watch_state.json` | What the daily check remembers: approved project and account numbers, ignored findings, fingerprints of the evidence |
 | `tools/test_watch.py` | Tests for the daily check |
 | `.github/workflows/watch.yml` | Runs the daily check |
 
@@ -32,12 +32,27 @@ A person decides about every tool. It should meet all of these points:
 
 Until then, a tool can be listed with `"pending": true`. The app (version 1.0, build 2 or later) then shows it as “New, not checked yet” without a link, does not count it in the result and does not notify anyone about it. Older builds ignore the mark.
 
+## Protections
+
+For each protection, the app says whether a way past it is documented. A person decides about every change:
+
+- Evidence only comes from Apple or from the developers’ own projects with public source code. An announcement is not enough.
+- Several independent people report that it works on real devices, or a well-known jailbreak uses it.
+- It is clear which chips and iOS versions it covers.
+
+Without evidence the state is `unverified`, and the app shows “Not verifiable”.
+
 ## Daily check
 
-Once a day, GitHub runs `tools/watch.py`. It never adds or approves a tool. It can only
+Once a day, GitHub runs `tools/watch.py`. It never adds or approves anything. It can only
 
 - **remove a tool** if its project is gone, was replaced or belongs to another account. Its address moves to `blockedLinks`, and the app no longer links it anywhere,
-- **open an issue** if it finds a new tool, a pending tool is ready for review, the README of a listed tool names other iOS versions, or AppleDB links a domain that has not been checked.
+- **open an issue** if
+  - it finds a new tool, or a pending tool is ready for review,
+  - the README of a listed tool names other iOS versions,
+  - a project claims at the top of its README to get past a protection, or into the kernel of a newer iOS version,
+  - the evidence for a protection changed, meaning the sentences about protections in the linked README or release notes,
+  - AppleDB links a domain that has not been checked.
 
 The owner of this repository is assigned to every issue and gets a notification from GitHub. If GitHub does not answer clearly, nothing changes and the run is marked as failed.
 
