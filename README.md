@@ -49,7 +49,13 @@ The app knows the mark since version 1.0, build 2. Older builds ignore it.
 - `checked` names the release whose source code has been read, the date, and a fingerprint of every file in that release. The app shows the version and says that newer ones have not been checked yet.
 - `reports` lists successful tests: the model, the build and a link to the exact statement. They only count if a tweak really worked on a finished iOS version. The app then shows “Confirmed by testers” and the link. What the developer calls experimental stays experimental.
 
-The app uses both from version 1.0, build 7. Older builds ignore them.
+The app uses both from version 1.0, build 7. Older builds ignore them. Since build 14, only `reports` make the app show “Confirmed by testers”. Builds before that also trust the developer’s device table.
+
+## Device tables
+
+- `targets` lists the models and builds the developer names. If a tool has a `matrixURL`, the app reads the developer’s own table instead and uses `targets` only if it can’t read that table, and for builds the table doesn’t contain at all.
+- `problem` in `targets` is the number of an issue about a known problem on that model and build, or `0` without an issue. Since build 14, the app shows “Known problem” there, and without a report the tool does not count in the result. Problems from the developer’s own table appear in the app without any change here.
+- `level` is `untested` or `experimental`. The app rejects the whole file if it contains any other word, except for the older `confirmed`.
 
 ## Protections
 
