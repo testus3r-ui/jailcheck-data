@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks once a day whether the listed tools are still the same projects, and looks for new ones.
+"""Checks every day whether the listed tools are still the same projects, and looks for new ones.
 Also looks for projects that claim to get past a protection, and for changed evidence about protections.
 
 Runs on GitHub, see .github/workflows/watch.yml. It never adds or approves anything. It can only
@@ -30,7 +30,7 @@ METHODS = ("respring", "springboard", "mobilegestalt", "sandbox escape", "kernel
            "bookrestore", "bad_recovery")
 SEARCHES = ("respring", '"sandbox escape" ios', '"kernel exploit" ios', "mobilegestalt", "trollstore ios",
             "springboard ios", '"no jailbreak" ios')
-MAX_NEW = 5                # reports of each kind per day, so that nobody is flooded
+MAX_NEW = 5                # reports of each kind per run, so that nobody is flooded
 
 # Protections, and how a text names them. Abbreviations only count in capitals.
 PROTECTIONS = {
