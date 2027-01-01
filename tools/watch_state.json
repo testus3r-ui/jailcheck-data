@@ -112,6 +112,14 @@
     "15.0",
     "27.3"
    ]
+  },
+  "alfiecg24/Titan": {
+   "id": 1326659769,
+   "owner": 63724031
+  },
+  "theos/theos.dev": {
+   "id": 95659310,
+   "owner": 17097383
   }
  },
  "statements": {
@@ -134,6 +142,18 @@
   },
   "https://github.com/kolbicz/Cyanide-terminus": {
    "8ea44b3fa6b8": "MIE"
-  }
+  },
+  "https://github.com/opa334/Dopamine/blob/85bbf5362027148520763b7e405b79a1bc48183a/BaseBin/libjailbreak/src/info.c#L87-L93": {},
+  "https://github.com/alfiecg24/Titan/blob/bd962fd31c3e1cb87d4e2519d5b373f303ee9588/src/titan.c#L145-L147": {
+   "403007d3133d": "PPL, SPTM",
+   "ae864fbdb34b": "PPL, SPTM",
+   "3f4bc01654dc": "PPL, SPTM",
+   "7249374f55f2": "PAC",
+   "8a200d797423": "PAC",
+   "b109e9729e7e": "PPL, SPTM",
+   "7936c41ec3a8": "PPL, SPTM",
+   "65d67c72c2bb": "SPTM"
+  },
+  "https://github.com/theos/theos.dev/blob/1f324c6f799ae786d7df1489657f07110d6bc5d8/docs/arm64e-Deployment.md": {}
  }
 }
