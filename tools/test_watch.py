@@ -16,11 +16,12 @@ def readme(text):
     return {"content": base64.encodebytes(text.encode()).decode()}
 
 
-def releases(*files, date="2026-11-01T00:00:00Z", draft=False):
-    return [{"published_at": date, "draft": draft, "assets": [{"name": file} for file in files]}]
+def releases(*files, date="2026-11-01T00:00:00Z", draft=False, text=None):
+    return [{"published_at": date, "draft": draft, "body": text, "assets": [{"name": file} for file in files]}]
 
 
 OWNER = {"created_at": "2020-01-01T00:00:00Z", "followers": 900}
+EXPLOIT, NOTES = "https://github.com/team/Exploit", "https://github.com/dev/alpha/releases/tag/1"
 GOOD = "A toolbox with respring and a sandbox escape.\nSupports iOS 26.0 - 27.3.1"
 
 
@@ -33,7 +34,9 @@ class Server:
             "repos/dev/Alpha": project("dev/Alpha", 1), "repos/dev/Alpha/readme": readme("iOS 17.0 - 26.1"),
             "repos/dev/Beta": project("dev/Beta", 2), "repos/dev/Beta/readme": readme(GOOD),
             "repos/dev/Beta/releases": releases("Beta.ipa"), "users/dev": OWNER,
-            "repos/team/Exploit": project("team/Exploit", 3, 30), watch.APPLEDB: [], SEARCH: {"items": []}}
+            "repos/team/Exploit": project("team/Exploit", 3, 30), "repos/dev/alpha/releases": releases("Alpha.ipa"),
+            "repos/team/Exploit/readme": readme("# Exploit\nFor iOS 27.0 - 27.2.1. MIE does not block it."),
+            watch.APPLEDB: [], SEARCH: {"items": []}}
         self.answers.update({key.replace("__", "/"): value for key, value in changes.items()})
 
     def __call__(self, request, timeout):
@@ -59,10 +62,12 @@ class Case(unittest.TestCase):
                        "tweakTools": [{"id": "alpha", "url": "https://github.com/dev/Alpha"},
                                       {"id": "beta", "url": "https://github.com/dev/Beta"}],
                        "entries": [{"tableURL": "https://raw.githubusercontent.com/team/Exploit/HEAD/readme.md", "sources": [
-                           {"url": "https://github.com/team/Exploit"}, {"url": "https://support.apple.com/1"},
-                           {"url": "https://github.com/dev/alpha/releases/tag/1"}]}]}
+                           {"id": "exploit", "url": EXPLOIT}, {"id": "apple", "url": "https://support.apple.com/1"},
+                           {"id": "alpha", "url": NOTES}], "minVersion": "27.0", "maxVersion": "27.2.1",
+                           "layers": [{"sources": ["exploit", "apple"]}, {"sources": ["alpha"]}]}]}
         known = lambda number, owner, *versions: {"id": number, "owner": owner, "versions": list(versions)}
-        self.state = {"saved": "2026-12-31", "ignored": [], "projects": {
+        self.state = {"saved": "2026-12-31", "ignored": [], "statements": {
+            EXPLOIT: {watch.mark("MIE does not block it"): "MIE"}, NOTES: {}}, "projects": {
             "dev/Alpha": known(1, 10, "17.0", "26.1"), "dev/Beta": known(2, 10, "26.0", "27.3.1"), "team/Exploit": known(3, 30)}}
         self.saves = []
 
@@ -276,7 +281,7 @@ class New(Case):
 
     def test_search_trouble_is_visible_but_harmless(self):
         problems = self.run_check(self.finding(**{SEARCH.replace("/", "__"): 503, "repos__dev__Alpha__readme": readme("iOS 27.4")}))
-        self.assertEqual(len(problems), 1)
+        self.assertEqual(len(problems), 2, "the search for tools and the one for protections")
         self.assertEqual(self.issues, ["iOS versions changed: dev/Alpha"])
 
     def test_new_website_in_appledb(self):
@@ -288,7 +293,117 @@ class New(Case):
         self.assertEqual(self.issues, ["New website in AppleDB: new.example"])
 
 
+class Evidence(Case):
+    def test_only_statements_about_protections_count(self):
+        text = "# Exploit\n\nA new icon!\n\n> **MIE** does\n> not block it.\n\n- Works on iOS 27.4"
+        self.assertEqual(self.run_check(Server(repos__team__Exploit__readme=readme(text))), [])
+        self.assertEqual((self.issues, self.saves), ([], []))
+
+    def test_changed_statements_are_reported_once(self):
+        server = Server(repos__team__Exploit__readme=readme("# Exploit\nThe SPTM is now bypassed, says <b>Eve</b>."))
+        self.assertEqual(self.run_check(server), [])
+        self.assertEqual(self.issues, ["Evidence changed: team/Exploit"])
+        text = self.server.sent[0][1]["body"]
+        self.assertIn("- New statements about: SPTM\n- No longer there, about: MIE", text)
+        self.assertNotIn("Eve", text, "never texts written by other people")
+        self.assertEqual(list(self.state["statements"][EXPLOIT].values()), ["SPTM"])
+        self.assertUntouched()
+        self.run_check(server)
+        self.assertEqual(len(self.issues), 1)
+
+    def test_release_notes_are_read_if_they_are_the_evidence(self):
+        self.run_check(Server(repos__dev__alpha__releases=releases(text="- Fix a crash\n- Add TXM and SPTM bypass")))
+        self.assertEqual(self.issues, ["Evidence changed: dev/alpha"])
+        self.assertIn("- New statements about: SPTM, TXM\n\n", self.server.sent[0][1]["body"])
+
+    def test_first_time_is_only_remembered(self):
+        del self.state["statements"]
+        self.assertEqual(self.run_check(Server()), [])
+        self.assertEqual(self.issues, [])
+        self.assertEqual({url: list(known.values()) for url, known in self.saves[0][2]["statements"].items()}, {EXPLOIT: ["MIE"], NOTES: []})
+
+    def test_trouble_changes_nothing(self):
+        before = copy.deepcopy(self.state["statements"])
+        self.assertEqual(len(self.run_check(Server(repos__team__Exploit__readme=503))), 1)
+        self.assertEqual((self.issues, self.state["statements"]), ([], before))
+        self.run_check(Server(repos__team__Exploit=project("team/Exploit", 3, 66), repos__team__Exploit__readme=readme("SPTM is gone.")))
+        self.assertEqual(self.issues, ["Removed: team/Exploit"], "somebody else's text is no evidence")
+
+    def test_change_is_not_lost_if_the_report_fails(self):
+        server = Server(repos__team__Exploit__readme=readme("SPTM is gone."))
+        server.answers["repos/me/data/issues"] = ([], 500)
+        with self.assertRaises(urllib.error.HTTPError):
+            self.run_check(server)
+        self.assertEqual((list(self.state["statements"][EXPLOIT].values()), self.saves), (["MIE"], []))
+
+
+class Bypass(Case):
+    def finding(self, text="A SPTM bypass + TXM bypass for iOS 27.0 - 27.3", description="By <b>Eve</b>", **changes):
+        found = project("new/Way", 60, 600, **{"stargazers_count": 50, "created_at": "2026-12-31T00:00:00Z", "description": description, **changes})
+        server = Server(users__new={"created_at": "2026-12-30T00:00:00Z", "followers": 3})
+        server.answers.update({SEARCH: {"items": [found]}, "repos/new/Way/readme": readme(text) if text else 404})
+        return server
+
+    def test_reported_at_once_but_changes_nothing(self):
+        self.assertEqual(self.run_check(self.finding()), [])
+        self.assertEqual(self.issues, ["Possible bypass: new/Way"])
+        self.assertUntouched()
+        self.assertEqual(self.saves, [])
+        text = self.server.sent[0][1]["body"]
+        for part in ("| SPTM, TXM |", "27.0 to 27.3", "since 2026-12-30, 3 followers", "Nothing was changed", "<!-- watch:bypass:new/Way -->"):
+            self.assertIn(part, text)
+        self.assertNotIn("Eve", text, "never texts written by other people")
+
+    def test_what_counts_as_a_claim(self):
+        for text, expected in {
+            "# way\n\nA12/A13 PPL Bypass by me": "PPL", "Pointer Authentication bypass, iOS 27": "PAC",
+            "Kernel r/w for iPhone on iOS 27.3.1": "Kernel", "Kernel exploit and MIE bypass for iOS 27.0": "Kernel, MIE",
+        }.items():
+            with self.subTest(text):
+                self.run_check(self.finding(text))
+                self.assertEqual(self.issues, ["Possible bypass: new/Way"])
+                self.assertIn(f"| Claims to get past | {expected} |", self.server.sent[0][1]["body"])
+
+    def test_every_rule_counts(self):
+        for reason, text in {
+            "no README": "", "no claim": "Notes about SPTM on iOS 27.3", "only further down": "Hello. " * 150 + "SPTM bypass for iOS 27.3",
+            "negated": "This is **not** the SPTM bypass for iOS 27.", "missing": "Works up to iOS 27.3 due to lack of an SPTM bypass",
+            "other system": "PPL bypass for Windows 11", "a proxy": "Bypass it with a PAC file", "old versions": "PAC bypass on iOS 26.1",
+            "known kernel": "Kernel exploit for iOS 27.0 - 27.2.1", "kernel of what": "Kernel exploit for iPhone",
+        }.items():
+            with self.subTest(reason):
+                self.assertEqual(self.run_check(self.finding(text)), [])
+                self.assertEqual(self.issues, [])
+        for reason, changes in {"fork": dict(fork=True), "few stars": dict(stargazers_count=49), "odd name": dict(full_name="new/Way<b>")}.items():
+            with self.subTest(reason):
+                self.assertEqual(self.run_check(self.finding(**changes)), [])
+                self.assertEqual(self.issues, [])
+
+    def test_known_ones_are_not_reported(self):
+        self.run_check(self.finding(id=3))
+        self.assertEqual(self.issues, [], "already linked as evidence")
+        self.state["ignored"] = ["bypass:new/Way"]
+        self.run_check(self.finding())
+        self.assertEqual(self.issues, [])
+
+    def test_not_searched_without_protections_in_the_app(self):
+        del self.status["entries"][0]["layers"]
+        self.run_check(self.finding())
+        self.assertEqual(self.issues, [])
+
+
 class Reading(unittest.TestCase):
+    def test_sentences(self):
+        text = "# Title\nOne line\nthat goes on. **Bold.** Next\n\n- `item` a\n* item b\n| cell | SPTM |\n> quote"
+        self.assertEqual(watch.sentences(text), ["Title One line that goes on.", "Bold.", "Next", "- item a", "item b", "cell", "SPTM", "quote"])
+
+    def test_statements_ignore_looks(self):
+        first, second = "Uses **SPTM**, see\n`TXM` 2.0!", "uses SPTM see TXM 2.0"
+        self.assertEqual(watch.statements(first), watch.statements(second))
+        self.assertEqual(list(watch.statements(first).values()), ["SPTM, TXM"])
+        self.assertNotEqual(watch.statements(first), watch.statements(second.replace("2.0", "3.0")))
+        self.assertEqual(watch.statements("A pac-man with a mie noodle and a package"), {})
+
     def test_versions(self):
         text = "iOS 26.0–27.4 beta, iPadOS 18.7.1\nmacOS 15.6 and Ubuntu 24.04\nv1.17.0 for iOS 27.0.1.\nbios 22.1\niOS 27.123 1.26.3"
         self.assertEqual(watch.ios_versions(text), ["18.7.1", "26.0", "27.0.1", "27.4"])
@@ -363,13 +478,19 @@ class Files(unittest.TestCase):
         for entry in self.status["entries"]:
             for source in entry["sources"]:
                 self.assertRegex(source["url"], r"^https://(support\.apple\.com|security\.apple\.com|github\.com)/")
+            self.assertLessEqual(watch.numbers(entry["minVersion"]), watch.numbers(entry["maxVersion"]))
+            for layer in entry["layers"]:
+                with self.subTest(layer["name"]):
+                    self.assertIn(layer["state"], ("documented", "partial", "unverified"))
+                    self.assertTrue(layer["sources"] and {source["id"] for source in entry["sources"]}.issuperset(layer["sources"]))
         for host in self.status["trustedHosts"]:
             self.assertRegex(host, watch.HOST)
         blocked = {watch.name_of(url).lower() for url in self.status.get("blockedLinks", [])}
         self.assertFalse(blocked & {watch.name_of(tool["url"]).lower() for tool in tools})
 
     def test_state(self):
-        self.assertEqual(set(self.state), {"saved", "ignored", "projects"})
+        self.assertEqual(set(self.state), {"saved", "ignored", "projects", "statements"})
+        self.assertLessEqual(set(self.state["statements"]), set(watch.proofs(self.status)))
         for name, known in self.state["projects"].items():
             self.assertRegex(name, watch.NAME)
             self.assertTrue(isinstance(known["id"], int) and isinstance(known["owner"], int))

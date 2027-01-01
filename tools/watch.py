@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks once a day whether the listed tools are still the same projects, and looks for new ones.
+Also looks for projects that claim to get past a protection, and for changed evidence about protections.
 
-Runs on GitHub, see .github/workflows/watch.yml. It never adds a tool. It can only
+Runs on GitHub, see .github/workflows/watch.yml. It never adds or approves anything. It can only
   - remove a tool whose project disappeared or now belongs to another account,
   - open an issue when a person should have a look.
 
@@ -29,7 +30,26 @@ METHODS = ("respring", "springboard", "mobilegestalt", "sandbox escape", "kernel
            "bookrestore", "bad_recovery")
 SEARCHES = ("respring", '"sandbox escape" ios', '"kernel exploit" ios', "mobilegestalt", "trollstore ios",
             "springboard ios", '"no jailbreak" ios')
-MAX_NEW = 5                # reports of new tools per day, so that nobody is flooded
+MAX_NEW = 5                # reports of each kind per day, so that nobody is flooded
+
+# Protections, and how a text names them. Abbreviations only count in capitals.
+PROTECTIONS = {
+    "PAC": r"\bPAC\b|(?i:pointer authentication)",
+    "PPL": r"\bPPL\b|(?i:page protection layer)",
+    "SPTM": r"\bSPTM\b|(?i:secure page table monitor)",
+    "TXM": r"\bTXM\b|(?i:trusted execution monitor)",
+    "MIE": r"\b(?:MIE|E?MTE)\b|(?i:memory integrity enforcement|memory tag)",
+}
+# A project that claims to get past one of them is reported at once, because that may change what the app says.
+# The claim has to be at the top, in a sentence without a "not", and about Apple devices.
+MIN_STARS_BYPASS = 50
+TOP = 1000                 # characters of the description and the README
+BYPASS = r"(?i)\bbypass"
+KERNEL = r"(?i)\bkexploit\b|\bkrw\b|\bkernel[- ](?:exploit|r/?w|read)"
+NOT = r"(?i)\b(?:no|not|never|without|lacks?|needs?|missing)\b|n['’]t\b"
+APPLE = r"(?i:\b(?:ios|ipados|iphone|ipad|xnu|arm64e)\b)|\b[AM]\d{1,2}\b"
+BYPASS_SEARCHES = ("sptm bypass", "txm bypass", "ppl bypass ios", "pac bypass ios", "mie bypass ios",
+                   "kernel exploit ios", '"kernel r/w" ios', "krw ios")
 
 NAME = re.compile(r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+")
 HOST = re.compile(r"[a-z0-9-]+(\.[a-z0-9-]+)+")
@@ -130,11 +150,46 @@ def age(date, today):
     return (today - datetime.date.fromisoformat(date[:10])).days
 
 
+def numbers(version):
+    return [int(part) for part in version.split(".")]
+
+
 def ios_versions(text):
     """Version numbers in lines that mention iOS or iPadOS, lowest first."""
     lines = [line for line in text.splitlines() if re.search(r"(?i)\bi(?:pad)?os\b", line)]
     found = set(re.findall(r"(?<![\d.])((?:1[4-9]|[23]\d)\.\d{1,2}(?:\.\d{1,2})?)(?![\d.]*\d)", "\n".join(lines)))
-    return sorted(found, key=lambda version: [int(part) for part in version.split(".")])
+    return sorted(found, key=numbers)
+
+
+def mark(words):
+    """A short fingerprint. Capitals, punctuation and Markdown make no difference."""
+    return hashlib.sha256(" ".join(re.findall(r"\w+(?:\.\w+)*", words.lower())).encode()).hexdigest()[:12]
+
+
+def sentences(text):
+    """Sentences, list items and table cells without Markdown signs. Wrapped lines stay together."""
+    text = re.sub(r"(?m)^[ \t]*>+", "", text)
+    parts = re.split(r"(?<=[.!?])[*_`]*\s+|\n\s*\n|\n\s*(?=[-+*#|]|\d+[.)])|\|", text)
+    return list(filter(None, (" ".join(re.sub(r"[*_`#>]", "", part).split()) for part in parts)))
+
+
+def named(sentence):
+    return [name for name, words in PROTECTIONS.items() if re.search(words, sentence)]
+
+
+def statements(text):
+    """Fingerprint of every sentence about a protection, and which one it is about."""
+    return {mark(sentence): ", ".join(named(sentence)) for sentence in sentences(text) if named(sentence)}
+
+
+def claims(text):
+    """What a text says it gets past."""
+    found = set()
+    for sentence in sentences(text):
+        if not re.search(NOT, sentence):
+            found.update(named(sentence) if re.search(BYPASS, sentence) else [])
+            found.update(["Kernel"] if re.search(KERNEL, sentence) else [])
+    return sorted(found)
 
 
 def watched(status):
@@ -147,6 +202,16 @@ def watched(status):
         if name.lower() not in blocked:
             names.setdefault(name.lower(), name)
     return list(names.values())
+
+
+def proofs(status):
+    """Links to projects that the app names as evidence for a protection."""
+    urls = {}
+    for entry in status["entries"]:
+        used = {source for layer in entry.get("layers", []) for source in layer["sources"]}
+        urls.update({source["url"]: None for source in entry["sources"]
+                     if source.get("id") in used and name_of(source["url"])})
+    return list(urls)
 
 
 # Judging
@@ -183,6 +248,30 @@ def assess(github, project, today):
     }
 
 
+def assess_bypass(github, project, oldest, newest):
+    """Facts for the report, or None if there is no such claim for iOS versions that matter to the app."""
+    name = project["full_name"]
+    if not NAME.fullmatch(name) or project["fork"] or project["stargazers_count"] < MIN_STARS_BYPASS:
+        return None
+    readme = github.readme(name)
+    if not readme.strip():
+        return None  # an empty project is only an announcement
+    text = f"{project.get('description') or ''}\n\n{readme}"
+    found, versions = claims(text[:TOP]), ios_versions(text[:TOP]) or ios_versions(text)
+    if not found or not re.search(APPLE, text[:TOP]) or versions and numbers(versions[-1]) < numbers(oldest):
+        return None
+    if found == ["Kernel"] and not (versions and numbers(versions[-1]) > numbers(newest)):
+        return None  # the app already knows a way into the kernel of these versions
+    owner = github.get("users/" + project["owner"]["login"]) or {"created_at": "unknown", "followers": "unknown"}
+    return {
+        "Claims to get past": ", ".join(found),
+        "Stars": project["stargazers_count"],
+        "Project since": project["created_at"][:10],
+        "Developer": f"on GitHub since {owner['created_at'][:10]}, {owner['followers']} followers",
+        "iOS versions in the README": f"{versions[0]} to {versions[-1]}" if versions else "none",
+    }
+
+
 # Reports. They contain only names, numbers and dates, never texts written by other people.
 
 TODO = """Before it gets a link in the app, a person has to check:
@@ -190,6 +279,12 @@ TODO = """Before it gets a link in the app, a person has to check:
 - Several independent people report that it works on real devices.
 - Apple has not closed the hole in the versions it names.
 - The downloads belong to the public source code, and nothing in them is unexplained."""
+
+TODO_BYPASS = """Before the app says anything else about a protection, a person has to check:
+
+- The source code is public and complete. An announcement is not enough.
+- Several independent people report that it works on real devices, or a well-known jailbreak uses it.
+- It is clear which chips and iOS versions it covers."""
 
 
 def table(facts):
@@ -224,10 +319,27 @@ def changed_versions(name, old, new):
     lines = [f"- {title}: {', '.join(numbers)}" for title, numbers in (
         ("New", [version for version in new if version not in old]),
         ("No longer named", [version for version in old if version not in new])) if numbers]
-    mark = hashlib.sha256(" ".join(new).encode()).hexdigest()[:12]
-    return {"key": f"versions:{name}:{mark}", "title": f"iOS versions changed: {name}",
+    return {"key": f"versions:{name}:{mark(' '.join(new))}", "title": f"iOS versions changed: {name}",
             "body": f"The README of `{name}` names different iOS versions than before.\n\n" + "\n".join(lines)
             + "\n\nIf the supported versions changed, update the tool in `status.json`."}
+
+
+def new_bypass(name, facts):
+    return {"key": f"bypass:{name}", "title": f"Possible bypass: {name}", "body": f"`{name}` claims to get past a "
+            f"protection or into the kernel. This is only a claim. **Nothing was changed** in the app.\n\n{table(facts)}\n\n"
+            f"{TODO_BYPASS}\n\nIf everything is fine, update `entries` in `status.json`. "
+            "Close this issue to ignore the project for good."}
+
+
+def changed_evidence(name, old, new):
+    lines = []
+    for title, there, before in (("New statements about", new, old), ("No longer there, about", old, new)):
+        about = {word for key, names in there.items() if key not in before for word in names.split(", ")}
+        lines += [f"- {title}: {', '.join(sorted(about))}"] if about else []
+    return {"key": f"evidence:{name}:{mark(' '.join(sorted(new)))}", "title": f"Evidence changed: {name}",
+            "body": f"The app names `{name}` as evidence for a protection. It now says something else about protections.\n\n"
+            + "\n".join(lines)
+            + "\n\nPlease read it again. If the evidence no longer fits, update `layers` in `status.json`."}
 
 
 def new_host(host):
@@ -250,7 +362,7 @@ class Watch:
             self.remove(name)
             self.save(f"Remove {name}: {reason}")
         self.seen = set(self.state["ignored"]) | self.github.reported()
-        for reports in (self.listed, self.websites, self.new):
+        for reports in (self.listed, self.evidence, self.websites, self.new, self.bypasses):
             try:
                 for report in reports():
                     if report["key"] not in self.seen:
@@ -315,6 +427,23 @@ class Watch:
                     yield changed_versions(name, known["versions"], versions)
                     known["versions"] = versions  # only reached once the report exists
 
+    def evidence(self):
+        """What the projects behind the protections say about them."""
+        known, checked = self.state.setdefault("statements", {}), {name.lower() for name in self.projects}
+        for url in proofs(self.status):
+            name = name_of(url)
+            if name.lower() not in checked:
+                continue
+            if "/releases" in url:
+                notes = self.github.get(f"repos/{name}/releases?per_page=100") or []
+                text = "\n\n".join(release["body"] or "" for release in notes if not release["draft"])
+            else:
+                text = self.github.readme(name)
+            now = statements(text)
+            if now != known.setdefault(url, now):
+                yield changed_evidence(name, known[url], now)
+                known[url] = now  # only reached once the report exists
+
     def websites(self):
         """Websites of jailbreaks in AppleDB that the app does not open yet."""
         hosts = set()
@@ -325,10 +454,23 @@ class Watch:
         yield from map(new_host, sorted(hosts - set(self.status["trustedHosts"]) - {"ios.cfw.guide"}))
 
     def new(self):
+        yield from self.search(SEARCHES, MIN_STARS, "new", new_tool,
+                               lambda project: assess(self.github, project, self.today))
+
+    def bypasses(self):
+        entries = [entry for entry in self.status["entries"] if entry.get("layers")]
+        if entries:
+            oldest = min((entry["minVersion"] for entry in entries), key=numbers)
+            newest = max((entry["maxVersion"] for entry in entries), key=numbers)
+            yield from self.search(BYPASS_SEARCHES, MIN_STARS_BYPASS, "bypass", new_bypass,
+                                   lambda project: assess_bypass(self.github, project, oldest, newest))
+
+    def search(self, searches, stars, kind, report, judge):
+        """Reports about projects that are not linked yet, most stars first."""
         created, pushed = (self.today - datetime.timedelta(days) for days in (400, 120))
-        rules = f"in:name,description,readme stars:>={MIN_STARS} created:>{created} pushed:>{pushed}"
+        rules = f"in:name,description,readme stars:>={stars} created:>{created} pushed:>{pushed}"
         found = {}
-        for words in SEARCHES:
+        for words in searches:
             query = urllib.parse.urlencode({"q": f"{words} {rules}", "sort": "stars", "per_page": 100})
             answer = self.github.get("search/repositories?" + query) or {"items": []}
             found.update({project["id"]: project for project in answer["items"]})
@@ -336,10 +478,10 @@ class Watch:
             found.pop(project["id"], None)
         count = 0
         for project in sorted(found.values(), key=lambda project: -project["stargazers_count"]):
-            if count < MAX_NEW and "new:" + project["full_name"] not in self.seen:
-                facts = assess(self.github, project, self.today)
+            if count < MAX_NEW and f"{kind}:{project['full_name']}" not in self.seen:
+                facts = judge(project)
                 if facts:
-                    yield new_tool(project["full_name"], facts)
+                    yield report(project["full_name"], facts)
                     count += 1
 
 

@@ -1,6 +1,7 @@
 {
  "saved": "2027-01-01",
  "ignored": [
+  "bypass:iMaxTomas/ios27-jb-tracker",
   "host:apt.xina.vip",
   "host:carbon.sep.lol",
   "host:dark.diatr.us",
@@ -103,6 +104,28 @@
   "staturnzz/momentarius": {
    "id": 1326881376,
    "owner": 118011249
+  }
+ },
+ "statements": {
+  "https://github.com/Revealer-team/Terminus": {
+   "089a0168c1c0": "MIE"
+  },
+  "https://github.com/opa334/Dopamine/releases/tag/3.0": {
+   "07cca4a895ff": "TXM",
+   "4d63a37e819f": "TXM",
+   "abadec893a58": "TXM",
+   "ca5719f37229": "TXM",
+   "50188d89ea6a": "PPL, SPTM",
+   "dcef4962967c": "PPL",
+   "885e2b9492bf": "SPTM",
+   "49c8f4cc570e": "PAC",
+   "fae853b036e5": "PAC, PPL"
+  },
+  "https://github.com/staturnzz/momentarius": {
+   "58f954eac198": "PPL"
+  },
+  "https://github.com/kolbicz/Cyanide-terminus": {
+   "8ea44b3fa6b8": "MIE"
   }
  }
 }
