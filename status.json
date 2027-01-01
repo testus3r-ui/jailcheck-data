@@ -421,10 +421,17 @@
    "url": "https://github.com/kolbicz/Cyanide-terminus",
    "matrixURL": "https://raw.githubusercontent.com/kolbicz/Cyanide-terminus/HEAD/SUPPORT-MATRIX.md",
    "text": {
-    "de": "Wendet ausgewählte SpringBoard-Tweaks über den Terminus-Kernel-Exploit an. Die meisten halten nur bis zum nächsten Respring oder Neustart. Sileo und normale Tweak-Pakete gibt es damit nicht. Der Entwickler nennt es eine frühe Beta.",
-    "en": "Applies selected SpringBoard tweaks through the Terminus kernel exploit. Most last only until the next respring or restart. Sileo and regular tweak packages are not available. The developer calls it an early beta."
+    "de": "Wendet ausgewählte SpringBoard-Tweaks über den Terminus-Kernel-Exploit an. Die meisten halten nur bis zum nächsten Respring oder Neustart. Sileo und normale Tweak-Pakete gibt es damit nicht. Der Entwickler nennt es eine frühe Beta. Skripte aus dem Tab „Sources“ stammen von anderen Entwicklern und sind nicht geprüft.",
+    "en": "Applies selected SpringBoard tweaks through the Terminus kernel exploit. Most last only until the next respring or restart. Sileo and regular tweak packages are not available. The developer calls it an early beta. Scripts from the “Sources” tab come from other developers and have not been checked."
    },
    "date": "2026-12-30",
+   "checked": {
+    "version": "beta-11",
+    "date": "2027-01-01",
+    "files": {
+     "Cyanide-2.0.13-beta11.ipa": "sha256:3c4c3ba8dadf483a9a5e65798b5eddae4c1ae73933a0aa385630f45ee77a5c1c"
+    }
+   },
    "targets": [
     {
      "device": "iPhone12,1",
@@ -1032,6 +1039,11 @@
      "level": "experimental"
     },
     {
+     "device": "iPad16,2",
+     "build": "24A446",
+     "level": "experimental"
+    },
+    {
      "device": "iPhone19,4",
      "build": "24A94232",
      "level": "untested"
@@ -1446,6 +1458,223 @@
      "build": "24B91034",
      "level": "untested"
     }
+   ],
+   "reports": [
+    {
+     "device": "iPhone12,3",
+     "build": "24B156",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/372#issuecomment-8257049501"
+    },
+    {
+     "device": "iPhone13,1",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/269"
+    },
+    {
+     "device": "iPhone13,2",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/pull/18#issuecomment-8169509447"
+    },
+    {
+     "device": "iPhone13,3",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/148#issuecomment-8262828794"
+    },
+    {
+     "device": "iPhone13,3",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/55#issuecomment-8168448506"
+    },
+    {
+     "device": "iPhone13,4",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/228#issuecomment-8200990522"
+    },
+    {
+     "device": "iPhone14,2",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/120#issuecomment-8169150172"
+    },
+    {
+     "device": "iPhone14,3",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/265"
+    },
+    {
+     "device": "iPhone14,5",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/89#issuecomment-8170593369"
+    },
+    {
+     "device": "iPhone14,7",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/67#issuecomment-8175395981"
+    },
+    {
+     "device": "iPhone15,2",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/317#issuecomment-8272468533"
+    },
+    {
+     "device": "iPhone16,1",
+     "build": "24B156",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/49#issuecomment-8206823379"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/86#issuecomment-8230263343"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "24B119",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/3#issuecomment-8189495689"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "24B156",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/pull/197#issuecomment-8184302743"
+    },
+    {
+     "device": "iPhone17,1",
+     "build": "24B156",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/32#issuecomment-8189504637"
+    },
+    {
+     "device": "iPhone17,2",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/pull/177#issuecomment-8215585565"
+    },
+    {
+     "device": "iPhone17,2",
+     "build": "24B156",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/126#issuecomment-8189541447"
+    },
+    {
+     "device": "iPhone17,3",
+     "build": "24B156",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/92#issuecomment-8189528311"
+    },
+    {
+     "device": "iPhone18,1",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/33#issuecomment-8184425513"
+    },
+    {
+     "device": "iPhone18,1",
+     "build": "24B156",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/8#issuecomment-8168405924"
+    },
+    {
+     "device": "iPhone18,2",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/39#issuecomment-8268259564"
+    },
+    {
+     "device": "iPhone18,2",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/278#issuecomment-8224164570"
+    },
+    {
+     "device": "iPhone18,2",
+     "build": "24B156",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/58#issuecomment-8269388325"
+    },
+    {
+     "device": "iPhone18,3",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/97#issuecomment-8184443058"
+    },
+    {
+     "device": "iPhone18,3",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/289#issuecomment-8226458935"
+    },
+    {
+     "device": "iPhone18,3",
+     "build": "24B119",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/pull/38#issuecomment-8132414533"
+    },
+    {
+     "device": "iPhone18,4",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/290"
+    },
+    {
+     "device": "iPhone18,4",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/21#issuecomment-8184420785"
+    },
+    {
+     "device": "iPhone19,2",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/111#issuecomment-8177531464"
+    },
+    {
+     "device": "iPhone19,2",
+     "build": "24B156",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/221#issuecomment-8188944411"
+    },
+    {
+     "device": "iPhone19,3",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/362"
+    },
+    {
+     "device": "iPhone19,3",
+     "build": "24B119",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/84#issuecomment-8184439847"
+    },
+    {
+     "device": "iPhone19,3",
+     "build": "24B156",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/35#issuecomment-8184427089"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24B91034",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/180#issuecomment-8240631845"
+    },
+    {
+     "device": "iPhone19,7",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/277#issuecomment-8228165478"
+    },
+    {
+     "device": "iPad13,1",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/222#issuecomment-8233716685"
+    },
+    {
+     "device": "iPad13,6",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/96#issuecomment-8258414197"
+    },
+    {
+     "device": "iPad13,16",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/279#issuecomment-8230959956"
+    },
+    {
+     "device": "iPad13,17",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/122#issuecomment-8189538443"
+    },
+    {
+     "device": "iPad15,7",
+     "build": "24B119",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/134#issuecomment-8281063838"
+    },
+    {
+     "device": "iPad16,2",
+     "build": "24A446",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/388#issuecomment-8268458497"
+    },
+    {
+     "device": "iPad16,5",
+     "build": "24A437",
+     "url": "https://github.com/kolbicz/Cyanide-terminus/issues/283#issuecomment-8258415536"
+    }
    ]
   },
   {
@@ -1454,10 +1683,17 @@
    "developer": "kolbicz",
    "url": "https://github.com/kolbicz/Cyanide",
    "text": {
-    "de": "Wendet ausgewählte SpringBoard-Tweaks über einen Kernel-Exploit an. Die meisten halten nur bis zum nächsten Respring oder Neustart. Sileo und normale Tweak-Pakete gibt es damit nicht.",
-    "en": "Applies selected SpringBoard tweaks through a kernel exploit. Most last only until the next respring or restart. Sileo and regular tweak packages are not available."
+    "de": "Wendet ausgewählte SpringBoard-Tweaks über einen Kernel-Exploit an. Die meisten halten nur bis zum nächsten Respring oder Neustart. Sileo und normale Tweak-Pakete gibt es damit nicht. Skripte aus dem Tab „Sources“ stammen von anderen Entwicklern und sind nicht geprüft.",
+    "en": "Applies selected SpringBoard tweaks through a kernel exploit. Most last only until the next respring or restart. Sileo and regular tweak packages are not available. Scripts from the “Sources” tab come from other developers and have not been checked."
    },
    "date": "2026-12-30",
+   "checked": {
+    "version": "v1.42.0",
+    "date": "2027-01-01",
+    "files": {
+     "Cyanide-1.42.0.ipa": "sha256:15e829c366b7b442651d7109297db1632a077873dba73d09145d8fa0acfda97d"
+    }
+   },
    "ranges": [
     {
      "minVersion": "17.0",
@@ -1469,7 +1705,29 @@
     }
    ],
    "maxA": 18,
-   "maxM": 4
+   "maxM": 4,
+   "reports": [
+    {
+     "device": "iPhone16,2",
+     "build": "21D61",
+     "url": "https://github.com/kolbicz/Cyanide/blob/v1.42.0/README.md#supported-devices"
+    },
+    {
+     "device": "iPhone17,2",
+     "build": "22F76",
+     "url": "https://github.com/kolbicz/Cyanide/blob/v1.42.0/README.md#supported-devices"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "23A355",
+     "url": "https://github.com/kolbicz/Cyanide/issues/1#issuecomment-5715735007"
+    },
+    {
+     "device": "iPhone17,1",
+     "build": "22D82",
+     "url": "https://github.com/kolbicz/Cyanide/issues/8#issuecomment-5814820517"
+    }
+   ]
   },
   {
    "id": "lara",
@@ -1481,6 +1739,13 @@
     "en": "Customization toolbox built on the DarkSword kernel exploit, for example fonts, status bar and dock. According to the developer, the device can crash and some features do not work."
    },
    "date": "2026-12-30",
+   "checked": {
+    "version": "0.2",
+    "date": "2027-01-01",
+    "files": {
+     "lara_v0.2.ipa": "sha256:c8ba0fec11137d36732108afa8cb3da1947779745bc368ba7e78f1af993298a2"
+    }
+   },
    "ranges": [
     {
      "minVersion": "17.0",
@@ -1492,7 +1757,39 @@
     }
    ],
    "maxA": 18,
-   "maxM": 4
+   "maxM": 4,
+   "reports": [
+    {
+     "device": "iPhone13,1",
+     "build": "23A341",
+     "url": "https://github.com/rooootdev/lara/issues/26#issuecomment-4188282757"
+    },
+    {
+     "device": "iPhone13,2",
+     "build": "22A3370",
+     "url": "https://github.com/rooootdev/lara/issues/290#issuecomment-4615938825"
+    },
+    {
+     "device": "iPhone14,2",
+     "build": "22H31",
+     "url": "https://github.com/rooootdev/lara/issues/80#issuecomment-4231315774"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "22F76",
+     "url": "https://github.com/rooootdev/lara/issues/149#issuecomment-4287753120"
+    },
+    {
+     "device": "iPhone16,2",
+     "build": "23A355",
+     "url": "https://github.com/rooootdev/lara/issues/80#issuecomment-4248549753"
+    },
+    {
+     "device": "iPhone17,2",
+     "build": "23A355",
+     "url": "https://github.com/rooootdev/lara/issues/210#issuecomment-4533603095"
+    }
+   ]
   },
   {
    "id": "nugget",
@@ -1504,6 +1801,17 @@
     "en": "Changes settings, wallpapers and the status bar from a computer. It uses no kernel exploit but a flaw in restoring backups. Make a backup first. The developer explicitly warns: do not use it on iOS 27, or you risk losing data."
    },
    "date": "2026-12-30",
+   "checked": {
+    "version": "v7.4.1",
+    "date": "2027-01-01",
+    "files": {
+     "Nugget_Linux.tar.xz": "sha256:717478dc8aa09f729ef1d7ceec9293fc57022f6664e0f953a8410abab7752dfa",
+     "Nugget_Linux_aarch64.tar.xz": "sha256:02d16baae31457aa727ddf94a8fd69a2b58946d37ebf5466ddc96c1e981ee2e7",
+     "Nugget_macOS_arm.dmg": "sha256:24d86baa6d48fc1edb612515a65c5687d1063b329ae0dac3d593890e67178b48",
+     "Nugget_macOS_intel.dmg": "sha256:c5cb31316c30d7d33694a3dfbf4f71fb31f827be34b9717716ebe03c485d6f7d",
+     "Nugget_Windows.zip": "sha256:a60bfcc2114ff0927846107849e6dffecc8372a31bedf523fe1a8e9690848acb"
+    }
+   },
    "ranges": [
     {
      "minVersion": "17.0",
@@ -1511,7 +1819,19 @@
     }
    ],
    "maxA": 19,
-   "maxM": 5
+   "maxM": 5,
+   "reports": [
+    {
+     "device": "iPhone13,3",
+     "build": "23B85",
+     "url": "https://github.com/leminlimez/Nugget/issues/992"
+    },
+    {
+     "device": "iPhone17,5",
+     "build": "23B85",
+     "url": "https://github.com/leminlimez/Nugget/issues/1012"
+    }
+   ]
   },
   {
    "id": "facet",
@@ -1544,6 +1864,13 @@
     "en": "Unlocks system features such as the charge limit and Always On Display, and opens protected folders. What works depends on the version. Wrong changes can damage iOS. Make a backup first."
    },
    "date": "2026-12-30",
+   "checked": {
+    "version": "v1.2.0",
+    "date": "2027-01-01",
+    "files": {
+     "Regitela_1.2.0.ipa": "sha256:4e488833a9112b06a2ae6e0360063aa1e72090c635debc3e0b18eb6d5ce3909c"
+    }
+   },
    "ranges": [
     {
      "minVersion": "26.0",
@@ -1556,6 +1883,45 @@
    ],
    "maxA": 20,
    "maxM": 5,
+   "iPhoneOnly": true,
+   "reports": [
+    {
+     "device": "iPhone12,8",
+     "build": "24B156",
+     "url": "https://github.com/ichitaso/Regitela/issues/4#issuecomment-6945154643"
+    },
+    {
+     "device": "iPhone14,4",
+     "build": "24C101",
+     "url": "https://github.com/ichitaso/Regitela/issues/9#issuecomment-8208249704"
+    }
+   ]
+  },
+  {
+   "id": "regitela-17",
+   "name": "Regitela",
+   "developer": "ichitaso",
+   "url": "https://github.com/ichitaso/Regitela",
+   "text": {
+    "de": "Schaltet Systemfunktionen wie Ladelimit und Always-On-Display frei und öffnet geschützte Ordner. Dafür musst du in der App zuerst auf „Unlock“ tippen, das nutzt einen Kernel-Exploit. Auf Geräten mit Jailbreak geht das nicht. Falsche Änderungen können iOS beschädigen. Mache vorher ein Backup.",
+    "en": "Unlocks system features such as the charge limit and Always On Display, and opens protected folders. For this, you first have to tap “Unlock” in the app, which uses a kernel exploit. This does not work on jailbroken devices. Wrong changes can damage iOS. Make a backup first."
+   },
+   "date": "2027-01-01",
+   "checked": {
+    "version": "v1.2.0",
+    "date": "2027-01-01",
+    "files": {
+     "Regitela_1.2.0.ipa": "sha256:4e488833a9112b06a2ae6e0360063aa1e72090c635debc3e0b18eb6d5ce3909c"
+    }
+   },
+   "ranges": [
+    {
+     "minVersion": "17.0",
+     "maxVersion": "18.7.1"
+    }
+   ],
+   "maxA": 17,
+   "maxM": 3,
    "iPhoneOnly": true
   },
   {
@@ -1568,6 +1934,13 @@
     "en": "Lets apps that have not been adapted yet use the whole display of the iPhone Duo. The tool has to be signed with a matching bundle ID, otherwise it fails with error E01a. Switching an app back does not always work. In that case, the only fix is to delete the app and install it again. Some games respond to touches in the wrong place. The developer names iOS up to 27.3. According to one user, it also works on 27.3.1."
    },
    "date": "2027-01-01",
+   "checked": {
+    "version": "2.1",
+    "date": "2027-01-01",
+    "files": {
+     "ForceDuo-2.1-unsigned.ipa": "sha256:11d8cfb16e0d31b62dd092ac964807b9c4ee5651273b5ebd055b8e582ac2f24c"
+    }
+   },
    "targets": [
     {
      "device": "iPhone19,4",
@@ -1599,6 +1972,23 @@
      "build": "24C101",
      "level": "untested"
     }
+   ],
+   "reports": [
+    {
+     "device": "iPhone19,4",
+     "build": "24B91020",
+     "url": "https://github.com/34306/ForceDuoApp/pull/2"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24B91034",
+     "url": "https://github.com/34306/ForceDuoApp/issues/1#issuecomment-6907816351"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24C101",
+     "url": "https://github.com/34306/ForceDuoApp/issues/36#issuecomment-8015715984"
+    }
    ]
   },
   {
@@ -1607,10 +1997,17 @@
    "developer": "leminlimez",
    "url": "https://github.com/leminlimez/Cowabunga",
    "text": {
-    "de": "Ändert Dock, Symbole, Töne und Code-Tastatur über die Kernel-Lücke MacDirtyCow. Der Entwickler pflegt es nicht mehr. Unter iOS 14 sind manche Änderungen laut Entwickler dauerhaft.",
-    "en": "Changes the dock, icons, sounds and passcode keypad through the MacDirtyCow kernel bug. The developer no longer maintains it. On iOS 14, some changes are permanent according to the developer."
+    "de": "Ändert Dock, Symbole, Töne und Code-Tastatur über die Kernel-Lücke MacDirtyCow. Der Entwickler pflegt es nicht mehr. Unter iOS 14 sind manche Änderungen laut Entwickler dauerhaft. Beim ersten Start sollst du ein fremdes Zertifikat installieren. Lass das aus und tippe auf „Dismiss“, denn das braucht nur die Zusatzfunktion DirtyJIT.",
+    "en": "Changes the dock, icons, sounds and passcode keypad through the MacDirtyCow kernel bug. The developer no longer maintains it. On iOS 14, some changes are permanent according to the developer. When you open it for the first time, it asks you to install someone else’s certificate. Skip that and tap “Dismiss”, because only the extra feature DirtyJIT needs it."
    },
    "date": "2026-12-30",
+   "checked": {
+    "version": "v10.3.2",
+    "date": "2027-01-01",
+    "files": {
+     "Cowabunga.ipa": "id:110356312"
+    }
+   },
    "ranges": [
     {
      "minVersion": "14.0",
@@ -1623,7 +2020,19 @@
    ],
    "maxA": 16,
    "maxM": 2,
-   "iPhoneOnly": true
+   "iPhoneOnly": true,
+   "reports": [
+    {
+     "device": "iPhone14,3",
+     "build": "20B110",
+     "url": "https://github.com/leminlimez/Cowabunga/issues/13#issuecomment-1380402713"
+    },
+    {
+     "device": "iPhone14,4",
+     "build": "20B110",
+     "url": "https://github.com/leminlimez/Cowabunga/issues/3#issuecomment-1374047469"
+    }
+   ]
   }
  ],
  "wiki": {
