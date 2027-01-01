@@ -1559,6 +1559,49 @@
    "iPhoneOnly": true
   },
   {
+   "id": "forceduoapp",
+   "name": "ForceDuoApp",
+   "developer": "Huy Nguyen (34306)",
+   "url": "https://github.com/34306/ForceDuoApp",
+   "text": {
+    "de": "Lässt Apps, die noch nicht angepasst sind, das ganze Display des iPhone Duo nutzen. Das Werkzeug muss mit passender Bundle-ID signiert sein, sonst kommt der Fehler E01a. Das Zurücksetzen klappt nicht immer, dann hilft nur, die betroffene App zu löschen und neu zu laden. Manche Spiele reagieren falsch auf Berührungen. Der Entwickler nennt iOS bis 27.3, ein Nutzer bestätigt auch 27.3.1.",
+    "en": "Lets apps that have not been adapted yet use the whole display of the iPhone Duo. The tool has to be signed with a matching bundle ID, otherwise it fails with error E01a. Switching an app back does not always work. In that case, the only fix is to delete the app and install it again. Some games respond to touches in the wrong place. The developer names iOS up to 27.3, and one user also confirms 27.3.1."
+   },
+   "date": "2027-01-01",
+   "targets": [
+    {
+     "device": "iPhone19,4",
+     "build": "24A94232",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24A94425",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24B91020",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24B91034",
+     "level": "confirmed"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24C69",
+     "level": "untested"
+    },
+    {
+     "device": "iPhone19,4",
+     "build": "24C101",
+     "level": "confirmed"
+    }
+   ]
+  },
+  {
    "id": "cowabunga",
    "name": "Cowabunga",
    "developer": "leminlimez",
