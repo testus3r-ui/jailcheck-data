@@ -1,6 +1,6 @@
 {
  "schemaVersion": 1,
- "updated": "2026-12-30",
+ "updated": "2027-01-01",
  "entries": [
   {
    "title": "Terminus",
@@ -1523,6 +1523,7 @@
     "en": "Customizes app icons, the status bar, the passcode keypad and more. Most features use no kernel exploit but a flaw in the app sandbox. Very new project. Make a backup first."
    },
    "date": "2026-12-30",
+   "pending": true,
    "ranges": [
     {
      "minVersion": "26.0",
