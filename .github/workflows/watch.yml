@@ -1,11 +1,11 @@
 name: Daily check
 # Looks for new tools and compares the listed ones with the approved projects.
-# It can remove a tool from status.json, but never add one. See tools/watch.py.
+# It can list a new tool as not checked yet and remove tools, but never approve one. See tools/watch.py.
 
 on:
   schedule:
     - cron: "23 5 * * *"
-    - cron: "41 17 * * *"  # GitHub sometimes skips a scheduled run
+    - cron: "41 17 * * *"  # GitHub sometimes delays or skips a scheduled run
   workflow_dispatch:
 
 permissions:
