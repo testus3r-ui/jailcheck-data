@@ -67,9 +67,9 @@ class Case(unittest.TestCase):
                        "tweakTools": [{"id": "alpha", "name": "Alpha Plus", "url": "https://github.com/dev/Alpha"},
                                       {"id": "beta", "name": "Beta", "url": "https://github.com/dev/Beta"}],
                        "entries": [{"title": "Exploit", "tableURL": "https://raw.githubusercontent.com/team/Exploit/HEAD/readme.md", "sources": [
-                           {"id": "exploit", "url": EXPLOIT}, {"id": "apple", "url": "https://support.apple.com/1"},
+                           {"id": "exploit", "url": EXPLOIT}, {"id": "article", "url": "https://example.com/1"},
                            {"id": "alpha", "url": NOTES}], "minVersion": "27.0", "maxVersion": "27.2.1",
-                           "layers": [{"sources": ["exploit", "apple"]}, {"sources": ["alpha"]}]}]}
+                           "layers": [{"sources": ["exploit", "article"]}, {"sources": ["alpha"]}]}]}
         known = lambda number, owner, *versions: {"id": number, "owner": owner, "versions": list(versions)}
         self.state = {"saved": "2026-12-31", "ignored": [], "statements": {
             EXPLOIT: {watch.mark("MIE does not block it"): "MIE"}, NOTES: {}}, "projects": {
@@ -702,6 +702,9 @@ class Files(unittest.TestCase):
                 self.assertTrue(tool.get("ranges") or tool.get("targets"))
                 self.assertIn(tool.get("pending", True), (True, False))
                 datetime.date.fromisoformat(tool["date"])
+                for target in tool.get("targets", []):
+                    self.assertIn(target["level"], ("confirmed", "untested", "experimental"), "the app rejects the whole file otherwise")
+                    self.assertTrue(type(target.get("problem", 0)) is int and target.get("problem", 0) >= 0, "the number of an issue")
                 for report in tool.get("reports", []):
                     self.assertRegex(report["device"], r"^(iPhone|iPad)\d+,\d+$")
                     self.assertRegex(report["build"], r"^\d\d[A-Z]\d+$", "test versions of iOS do not count")
@@ -724,7 +727,7 @@ class Files(unittest.TestCase):
                         self.assertEqual(other["checked"], checked, "both entries mean the same files")
         for entry in self.status["entries"]:
             for source in entry["sources"]:
-                self.assertRegex(source["url"], r"^https://(support\.apple\.com|security\.apple\.com|github\.com)/")
+                self.assertRegex(source["url"], r"^https://github\.com/")
             self.assertLessEqual(watch.numbers(entry["minVersion"]), watch.numbers(entry["maxVersion"]))
             for layer in entry["layers"]:
                 with self.subTest(layer["name"]):
