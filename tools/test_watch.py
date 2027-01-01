@@ -1,0 +1,390 @@
+"""Tests for watch.py with an imitated GitHub. Run: python3 -m unittest discover --start-directory tools --buffer"""
+import base64, copy, datetime, io, json, pathlib, subprocess, tempfile, time, unittest, urllib.error
+import watch
+
+TODAY = datetime.date(2027, 1, 1)
+SEARCH = "search/repositories"
+
+
+def project(name, number, owner=10, **changes):
+    return {"id": number, "full_name": name, "owner": {"id": owner, "login": name.split("/")[0]}, "fork": False,
+            "archived": False, "license": {"spdx_id": "GPL-3.0"}, "stargazers_count": 500,
+            "created_at": "2026-10-01T00:00:00Z", **changes}
+
+
+def readme(text):
+    return {"content": base64.encodebytes(text.encode()).decode()}
+
+
+def releases(*files, date="2026-11-01T00:00:00Z", draft=False):
+    return [{"published_at": date, "draft": draft, "assets": [{"name": file} for file in files]}]
+
+
+OWNER = {"created_at": "2020-01-01T00:00:00Z", "followers": 900}
+GOOD = "A toolbox with respring and a sandbox escape.\nSupports iOS 26.0 - 27.3.1"
+
+
+class Server:
+    """Answers with JSON or with an HTTP error code. A list of answers is used up one after the other."""
+    def __init__(self, **changes):
+        self.sent, self.asked = [], []
+        self.answers = {
+            "repos/actions/checkout": project("actions/checkout", 9), "repos/me/data/issues": [],
+            "repos/dev/Alpha": project("dev/Alpha", 1), "repos/dev/Alpha/readme": readme("iOS 17.0 - 26.1"),
+            "repos/dev/Beta": project("dev/Beta", 2), "repos/dev/Beta/readme": readme(GOOD),
+            "repos/dev/Beta/releases": releases("Beta.ipa"), "users/dev": OWNER,
+            "repos/team/Exploit": project("team/Exploit", 3, 30), watch.APPLEDB: [], SEARCH: {"items": []}}
+        self.answers.update({key.replace("__", "/"): value for key, value in changes.items()})
+
+    def __call__(self, request, timeout):
+        address = request.full_url.replace(watch.API, "").split("?")[0]
+        if request.data is not None:
+            self.sent.append((address, json.loads(request.data)))
+        self.asked.append(address)
+        answer = self.answers.get(address, 404)
+        if isinstance(answer, tuple):
+            answer, self.answers[address] = answer[0], answer[1:] or answer[:1]
+        if isinstance(answer, Exception):
+            raise answer
+        if isinstance(answer, str):
+            raise urllib.error.HTTPError(address, 403, "", {}, io.BytesIO(answer.encode()))
+        if isinstance(answer, int):
+            raise urllib.error.HTTPError(address, answer, "", {}, io.BytesIO(b"{}"))
+        return io.BytesIO(json.dumps(answer).encode())
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        self.status = {"updated": "2026-12-30", "trustedHosts": ["github.com"],
+                       "tweakTools": [{"id": "alpha", "url": "https://github.com/dev/Alpha"},
+                                      {"id": "beta", "url": "https://github.com/dev/Beta"}],
+                       "entries": [{"tableURL": "https://raw.githubusercontent.com/team/Exploit/HEAD/readme.md", "sources": [
+                           {"url": "https://github.com/team/Exploit"}, {"url": "https://support.apple.com/1"},
+                           {"url": "https://github.com/dev/alpha/releases/tag/1"}]}]}
+        known = lambda number, owner, *versions: {"id": number, "owner": owner, "versions": list(versions)}
+        self.state = {"saved": "2026-12-31", "ignored": [], "projects": {
+            "dev/Alpha": known(1, 10, "17.0", "26.1"), "dev/Beta": known(2, 10, "26.0", "27.3.1"), "team/Exploit": known(3, 30)}}
+        self.saves = []
+
+    def run_check(self, server, today=TODAY):
+        self.server = server
+        github = watch.GitHub("me/data", "token", server, lambda seconds: None)
+
+        def save(message):
+            self.saves.append((message, copy.deepcopy(self.status), copy.deepcopy(self.state), len(self.issues)))
+        return watch.Watch(github, self.status, self.state, today, save).run()
+
+    @property
+    def issues(self):
+        return [body["title"] for address, body in self.server.sent if address == "repos/me/data/issues"]
+
+    @property
+    def tools(self):
+        return [tool["id"] for tool in self.status["tweakTools"]]
+
+    def assertUntouched(self):
+        self.assertEqual(self.tools, ["alpha", "beta"])
+        self.assertNotIn("blockedLinks", self.status)
+        self.assertEqual(self.status["updated"], "2026-12-30")
+
+
+class Listed(Case):
+    def test_quiet_day(self):
+        self.assertEqual(self.run_check(Server()), [])
+        self.assertUntouched()
+        self.assertEqual((self.issues, self.saves), ([], []))
+
+    def test_removes_what_is_gone_or_changed_hands(self):
+        for reason, answer in {
+            "no longer exists": 404, "no longer exists ": 451, " no longer exists": "Repository access blocked",
+            "is a different project": project("dev/Alpha", 77), "belongs to another account": project("dev/Alpha", 1, 66),
+            "belongs to another account ": project("stranger/Alpha", 1, 66),
+        }.items():
+            with self.subTest(reason):
+                self.setUp()
+                self.assertEqual(self.run_check(Server(repos__dev__Alpha=answer)), [])
+                self.assertEqual(self.tools, ["beta"])
+                self.assertEqual(self.status["blockedLinks"], ["https://github.com/dev/Alpha"])
+                self.assertEqual(self.status["updated"], "2027-01-01")
+                self.assertEqual(self.issues, ["Removed: dev/Alpha"])
+                message, status, _, issues = self.saves[0]
+                self.assertIn(reason.strip(), message)
+                self.assertEqual((len(status["tweakTools"]), issues), (1, 0), "saved before anything else")
+
+    def test_temporary_trouble_changes_nothing(self):
+        good = project("dev/Alpha", 1)
+        for answer in (500, 502, 429, "API rate limit exceeded", "You have exceeded a secondary rate limit", TimeoutError("slow"),
+                       urllib.error.URLError("no network"), ConnectionResetError()):
+            with self.subTest(str(answer)):
+                self.setUp()
+                self.assertEqual(len(self.run_check(Server(repos__dev__Alpha=answer))), 1)
+                self.assertUntouched()
+                self.setUp()
+                self.assertEqual(self.run_check(Server(repos__dev__Alpha=(answer, answer, good))), [])
+                self.assertUntouched()
+        self.setUp()
+        self.assertEqual(self.run_check(Server(repos__dev__Alpha=(404, 404, good))), [])
+        self.assertUntouched()
+        self.setUp()
+        everything = Server(repos__dev__Alpha=404, repos__dev__Beta=404, repos__team__Exploit=404, repos__actions__checkout=404)
+        self.assertEqual(len(self.run_check(everything)), 3)
+        self.assertUntouched()
+
+    def test_used_up_quota_is_not_waited_for(self):
+        for minutes, asked in ((40, 1), (1, 4)):
+            with self.subTest(minutes):
+                server, pauses = Server(), []
+                limits = {"x-ratelimit-remaining": "0", "x-ratelimit-reset": str(int(time.time()) + minutes * 60)}
+                server.answers["repos/dev/Alpha"] = urllib.error.HTTPError("", 403, "", limits, io.BytesIO(b"rate limit"))
+                with self.assertRaises(watch.Unclear):
+                    watch.GitHub("me/data", None, server, pauses.append).get("repos/dev/Alpha")
+                self.assertEqual(len(server.asked), asked)
+
+    def test_one_failure_does_not_protect_another_project(self):
+        self.assertEqual(len(self.run_check(Server(repos__dev__Alpha=500, repos__dev__Beta=project("dev/Beta", 2, 66)))), 1)
+        self.assertEqual(self.tools, ["alpha"])
+
+    def test_source_is_blocked_and_its_table_is_no_longer_read(self):
+        self.run_check(Server(repos__team__Exploit=project("team/Exploit", 55, 30)))
+        self.assertEqual(self.tools, ["alpha", "beta"])
+        self.assertEqual(self.status["blockedLinks"], ["https://github.com/team/Exploit"])
+        self.assertNotIn("tableURL", self.status["entries"][0])
+        self.assertEqual(len(self.status["entries"][0]["sources"]), 3, "the app needs all sources to accept the file")
+
+    def test_removal_is_reported_later_if_that_failed(self):
+        server = Server(repos__dev__Alpha=404)
+        server.answers["repos/me/data/issues"] = 500
+        with self.assertRaises(watch.Unclear):
+            self.run_check(server)
+        self.assertEqual((self.tools, len(self.saves)), (["beta"], 1))
+        self.run_check(Server(repos__dev__Alpha=404))
+        self.assertEqual(self.issues, ["Removed: dev/Alpha"])
+
+    def test_renamed_by_the_owner_stays(self):
+        self.run_check(Server(repos__dev__Alpha=project("dev/Omega", 1)))
+        self.assertUntouched()
+        self.assertEqual(self.issues, ["Renamed: dev/Alpha"])
+
+    def test_new_entry_is_remembered(self):
+        del self.state["projects"]["dev/Beta"]
+        self.assertEqual(self.run_check(Server()), [])
+        self.assertEqual(self.state["projects"]["dev/Beta"], {"id": 2, "owner": 10, "versions": ["26.0", "27.3.1"]})
+        self.assertEqual((self.issues, len(self.saves)), ([], 1))
+
+    def test_changed_versions(self):
+        self.run_check(Server(repos__dev__Alpha__readme=readme("For iOS 17.0 - 26.2")))
+        self.assertEqual(self.issues, ["iOS versions changed: dev/Alpha"])
+        text = self.server.sent[0][1]["body"]
+        self.assertIn("- New: 26.2\n- No longer named: 26.1", text)
+        self.assertEqual(self.state["projects"]["dev/Alpha"]["versions"], ["17.0", "26.2"])
+        self.assertUntouched()
+
+    def test_changed_versions_are_not_lost_if_the_report_fails(self):
+        server = Server(repos__dev__Alpha__readme=readme("For iOS 17.0 - 26.2"))
+        server.answers["repos/me/data/issues"] = ([], 500)
+        with self.assertRaises(urllib.error.HTTPError):
+            self.run_check(server)
+        self.assertEqual(self.state["projects"]["dev/Alpha"]["versions"], ["17.0", "26.1"])
+        self.assertEqual(self.saves, [])
+
+    def test_versions_the_app_reads_itself(self):
+        self.status["tweakTools"][0]["matrixURL"] = "https://raw.githubusercontent.com/dev/Alpha/HEAD/table.md"
+        self.run_check(Server(repos__dev__Alpha__readme=readme("For iOS 99.9 and iOS 27.0")))
+        self.assertEqual(self.issues, [])
+
+    def test_pending_tool_is_ready_after_30_days(self):
+        self.status["tweakTools"][1]["pending"] = True
+        young = project("dev/Beta", 2, created_at="2026-12-12T10:00:00Z")
+        files = releases("Beta.ipa", date="2026-12-12T12:00:00Z")
+        for day, expected in ((10, []), (11, ["Ready for review: dev/Beta"])):
+            with self.subTest(day):
+                self.run_check(Server(repos__dev__Beta=young, repos__dev__Beta__releases=files), datetime.date(2027, 1, day))
+                self.assertEqual(self.issues, expected)
+                self.assertTrue(self.status["tweakTools"][1]["pending"], "only a person approves")
+
+    def test_keeps_the_schedule_alive(self):
+        self.state["saved"] = "2026-12-03"
+        self.run_check(Server())
+        self.assertEqual(self.saves, [])
+        self.state["saved"] = "2026-12-02"
+        self.run_check(Server())
+        self.assertEqual((len(self.saves), self.state["saved"]), (1, "2027-01-01"))
+
+
+class New(Case):
+    def finding(self, found=None, **changes):
+        answers = {"repos/new/Tool/readme": readme(GOOD), "repos/new/Tool/releases": releases("Tool.ipa", "source.txt"),
+                   "users/new": OWNER, SEARCH: {"items": [found or project("new/Tool", 50, 500)]}}
+        server = Server()
+        server.answers.update({**answers, **{key.replace("__", "/"): value for key, value in changes.items()}})
+        return server
+
+    def test_reported_once_and_never_listed(self):
+        self.assertEqual(self.run_check(self.finding()), [])
+        self.assertEqual(self.issues, ["New tool: new/Tool"])
+        self.assertUntouched()
+        self.assertEqual(self.saves, [])
+        self.assertEqual(self.server.sent[0][1]["assignees"], ["me"], "otherwise nobody is notified")
+        text = self.server.sent[0][1]["body"]
+        for part in ("not** in the app", "GPL-3.0", "26.0 to 27.3.1", "respring, sandbox escape", ".ipa", "<!-- watch:new:new/Tool -->"):
+            self.assertIn(part, text)
+
+    def test_known_ones_are_not_reported_again(self):
+        mark = {"body": "text\n\n<!-- watch:new:new/Tool -->", "state": "closed"}
+        for who, expected in ((watch.BOT, []), ("stranger", ["New tool: new/Tool"])):
+            with self.subTest(who):
+                self.run_check(self.finding(repos__me__data__issues=[{**mark, "user": {"login": who}}]))
+                self.assertEqual(self.issues, expected)
+        self.state["ignored"] = ["new:new/Tool"]
+        self.run_check(self.finding())
+        self.assertEqual(self.issues, [])
+        self.run_check(self.finding(project("dev/Beta", 2)))
+        self.assertEqual(self.issues, [])
+
+    def test_every_rule_counts(self):
+        bad = {
+            "fork": dict(fork=True), "archived": dict(archived=True), "no licence": dict(license=None),
+            "unclear licence": dict(license={"spdx_id": "NOASSERTION"}), "few stars": dict(stargazers_count=99),
+            "too new": dict(created_at="2026-12-03T00:00:00Z"), "odd name": dict(full_name="new/Tool<b>"),
+        }
+        for reason, changes in bad.items():
+            with self.subTest(reason):
+                self.assertEqual(self.run_check(self.finding({**project("new/Tool", 50, 500), **changes})), [])
+                self.assertEqual(self.issues, [])
+        for reason, address, answer in (
+            ("no README", "readme", 404), ("no iOS version", "readme", readme("respring springboard for iOS")),
+            ("one method", "readme", readme("respring on iOS 27.0")), ("no download", "releases", []),
+            ("only source code", "releases", releases("source.txt")), ("draft", "releases", releases("Tool.ipa", draft=True)),
+            ("download too new", "releases", releases("Tool.ipa", date="2026-12-03T00:00:00Z")),
+        ):
+            with self.subTest(reason):
+                self.assertEqual(self.run_check(self.finding(**{"repos__new__Tool__" + address: answer})), [])
+                self.assertEqual(self.issues, [])
+        for reason, owner in (("few followers", {**OWNER, "followers": 99}), ("new account", {**OWNER, "created_at": "2025-01-03T00:00:00Z"})):
+            with self.subTest(reason):
+                self.assertEqual(self.run_check(self.finding(users__new=owner)), [])
+                self.assertEqual(self.issues, [])
+
+    def test_not_too_many_at_once(self):
+        server = self.finding()
+        names = [f"new/Tool{number}" for number in range(8)]
+        server.answers[SEARCH] = {"items": [project(name, 100 + number, stargazers_count=100 + number) for number, name in enumerate(names)]}
+        for name in names:
+            server.answers.update({f"repos/{name}/readme": readme(GOOD), f"repos/{name}/releases": releases("Tool.ipa")})
+        self.run_check(server)
+        self.assertEqual(self.issues, [f"New tool: new/Tool{number}" for number in (7, 6, 5, 4, 3)])
+
+    def test_search_trouble_is_visible_but_harmless(self):
+        problems = self.run_check(self.finding(**{SEARCH.replace("/", "__"): 503, "repos__dev__Alpha__readme": readme("iOS 27.4")}))
+        self.assertEqual(len(problems), 1)
+        self.assertEqual(self.issues, ["iOS versions changed: dev/Alpha"])
+
+    def test_new_website_in_appledb(self):
+        rows = [{"name": "A", "info": {"website": {"url": url}}} for url in (
+            "https://github.com/a/b", "https://new.example/x", "http://plain.example", "https://bad host/", "https://[x")[:4]]
+        server = self.finding(project("new/Tool", 50, fork=True))
+        server.answers[watch.APPLEDB] = rows + [{"name": "B"}, {"name": "C", "info": {"website": None}}]
+        self.run_check(server)
+        self.assertEqual(self.issues, ["New website in AppleDB: new.example"])
+
+
+class Reading(unittest.TestCase):
+    def test_versions(self):
+        text = "iOS 26.0–27.4 beta, iPadOS 18.7.1\nmacOS 15.6 and Ubuntu 24.04\nv1.17.0 for iOS 27.0.1.\nbios 22.1\niOS 27.123 1.26.3"
+        self.assertEqual(watch.ios_versions(text), ["18.7.1", "26.0", "27.0.1", "27.4"])
+
+    def test_names(self):
+        for url, name in (("https://github.com/a/b", "a/b"), ("https://github.com/a/b/releases/tag/3", "a/b"), ("https://github.com/a", None),
+                          ("https://github.com.evil.org/a/b", None), ("https://support.apple.com/a/b", None), ("https://github.com/a/b%20c", None)):
+            self.assertEqual(watch.name_of(url), name, url)
+
+
+class Saving(unittest.TestCase):
+    """With real git: this folder, a server and somebody else who changes the same repository."""
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        base = pathlib.Path(folder.name)
+        self.server, self.own, self.other = base / "server.git", base / "own", base / "other"
+        self.git(base, "init", "--quiet", "--bare", "--initial-branch=main", "server.git")
+        self.git(base, "clone", "--quiet", "server.git", "own")
+        (self.own / "tools").mkdir()
+        for file in ("status.json", "tools/watch_state.json", "README.md"):
+            (self.own / file).write_text("1\n2\n3\n4\n5\n")
+        self.git(self.own, "checkout", "--quiet", "-B", "main")
+        self.git(self.own, "add", ".")
+        self.git(self.own, "-c", "user.name=a", "-c", "user.email=a@b", "commit", "--quiet", "-m", "Start")
+        self.git(self.own, "push", "--quiet", "--set-upstream", "origin", "main")
+        self.git(base, "clone", "--quiet", "server.git", "other")
+
+    def git(self, folder, *arguments):
+        return subprocess.run(["git", *arguments], cwd=folder, check=True, capture_output=True, text=True).stdout.strip()
+
+    def test_commits_only_its_own_files(self):
+        (self.own / "status.json").write_text("new")
+        (self.own / "README.md").write_text("accident")
+        watch.commit(self.own, "Remove dev/Alpha: no longer exists")
+        self.assertEqual(self.git(self.server, "show", "main:status.json"), "new")
+        self.assertEqual(self.git(self.server, "show", "main:README.md"), "1\n2\n3\n4\n5")
+        self.assertEqual(self.git(self.server, "log", "-1", "--format=%an|%s", "main"), watch.BOT + "|Remove dev/Alpha: no longer exists")
+
+    def test_nothing_to_save(self):
+        watch.commit(self.own, "Nothing")
+        self.assertEqual(self.git(self.server, "rev-list", "--count", "main"), "1")
+
+    def test_somebody_else_was_faster(self):
+        (self.other / "README.md").write_text("theirs")
+        self.git(self.other, "-c", "user.name=a", "-c", "user.email=a@b", "commit", "--quiet", "-am", "Theirs")
+        self.git(self.other, "push", "--quiet")
+        (self.own / "status.json").write_text("ours")
+        watch.commit(self.own, "Ours")
+        self.assertEqual((self.git(self.server, "show", "main:README.md"), self.git(self.server, "show", "main:status.json")), ("theirs", "ours"))
+
+
+class Files(unittest.TestCase):
+    """The real files. This also finds mistakes made while editing them by hand."""
+    def setUp(self):
+        self.status = json.loads((watch.ROOT / "status.json").read_text(encoding="utf-8"))
+        self.state = json.loads((watch.ROOT / "tools" / "watch_state.json").read_text(encoding="utf-8"))
+
+    def test_status(self):
+        tomorrow = datetime.date.today() + datetime.timedelta(1)
+        self.assertEqual(self.status["schemaVersion"], 1)
+        self.assertLessEqual(datetime.date.fromisoformat(self.status["updated"]), tomorrow)
+        tools = self.status["tweakTools"]
+        self.assertEqual(len({tool["id"] for tool in tools}), len(tools))
+        for tool in tools:
+            with self.subTest(tool["id"]):
+                self.assertTrue(watch.name_of(tool["url"]))
+                self.assertTrue(tool["text"]["de"] and tool["text"]["en"] and tool["developer"])
+                self.assertTrue(tool.get("ranges") or tool.get("targets"))
+                self.assertIn(tool.get("pending", True), (True, False))
+                datetime.date.fromisoformat(tool["date"])
+        for entry in self.status["entries"]:
+            for source in entry["sources"]:
+                self.assertRegex(source["url"], r"^https://(support\.apple\.com|security\.apple\.com|github\.com)/")
+        for host in self.status["trustedHosts"]:
+            self.assertRegex(host, watch.HOST)
+        blocked = {watch.name_of(url).lower() for url in self.status.get("blockedLinks", [])}
+        self.assertFalse(blocked & {watch.name_of(tool["url"]).lower() for tool in tools})
+
+    def test_state(self):
+        self.assertEqual(set(self.state), {"saved", "ignored", "projects"})
+        for name, known in self.state["projects"].items():
+            self.assertRegex(name, watch.NAME)
+            self.assertTrue(isinstance(known["id"], int) and isinstance(known["owner"], int))
+
+    def test_removing_keeps_everything_else(self):
+        for tool in self.status["tweakTools"]:
+            with self.subTest(tool["id"]):
+                status, name = copy.deepcopy(self.status), watch.name_of(tool["url"])
+                watch.Watch(None, status, {"projects": {}}, TODAY, None).remove(name)
+                self.assertEqual(status.pop("blockedLinks"), self.status.get("blockedLinks", []) + ["https://github.com/" + name])
+                expected = {**self.status, "updated": max(self.status["updated"], "2027-01-01"),
+                            "tweakTools": [other for other in self.status["tweakTools"] if other is not tool]}
+                expected.pop("blockedLinks", None)
+                self.assertEqual(status, expected)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,108 @@
+{
+ "saved": "2027-01-01",
+ "ignored": [
+  "host:apt.xina.vip",
+  "host:carbon.sep.lol",
+  "host:dark.diatr.us",
+  "host:dora2ios.web.app",
+  "host:jailbreak.me",
+  "host:jbme.qwertyoruiop.com",
+  "host:mega.nz",
+  "host:mineek.github.io",
+  "host:nito.tv",
+  "host:p0laris.dev",
+  "host:pastebin.com",
+  "host:sites.google.com",
+  "host:theapplewiki.com",
+  "host:web.archive.org",
+  "host:yalu.qwertyoruiop.com",
+  "new:MakrSas/Inferno-iOS"
+ ],
+ "projects": {
+  "kolbicz/Cyanide-terminus": {
+   "id": 1512059343,
+   "owner": 34033735
+  },
+  "kolbicz/Cyanide": {
+   "id": 1312787298,
+   "owner": 34033735,
+   "versions": [
+    "17.0",
+    "17.3.1",
+    "18.5",
+    "18.7.1",
+    "18.7.2",
+    "26.0",
+    "26.0.1",
+    "26.1"
+   ]
+  },
+  "rooootdev/lara": {
+   "id": 1190023919,
+   "owner": 103732419,
+   "versions": [
+    "16.7.2",
+    "17.0",
+    "18.7.1",
+    "18.7.2",
+    "26.0",
+    "26.0.1",
+    "26.1"
+   ]
+  },
+  "leminlimez/Nugget": {
+   "id": 851313003,
+   "owner": 59540996,
+   "versions": [
+    "17.0",
+    "17.6",
+    "18.0",
+    "18.1",
+    "18.1.1",
+    "18.2",
+    "26.0",
+    "26.1",
+    "26.2"
+   ]
+  },
+  "huami1314/Facet": {
+   "id": 1493835409,
+   "owner": 99124359
+  },
+  "ichitaso/Regitela": {
+   "id": 1453185751,
+   "owner": 980215,
+   "versions": [
+    "17.0",
+    "18.1",
+    "18.7.1",
+    "26.0",
+    "27.3",
+    "27.4"
+   ]
+  },
+  "leminlimez/Cowabunga": {
+   "id": 584823283,
+   "owner": 59540996,
+   "versions": [
+    "14.0",
+    "14.8.1",
+    "15.7.1",
+    "16.0",
+    "16.1.2"
+   ]
+  },
+  "Revealer-team/Terminus": {
+   "id": 1511927934,
+   "owner": 368969472
+  },
+  "opa334/Dopamine": {
+   "id": 595813523,
+   "owner": 18235760
+  },
+  "staturnzz/momentarius": {
+   "id": 1326881376,
+   "owner": 118011249
+  }
+ }
+}
