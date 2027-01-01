@@ -38,7 +38,7 @@ A person looks at the finds about once a week. A tool only gets a link once it h
 
 - Nothing in the source code is unexplained, such as network access, use of personal data or ready-made programs.
 - Several independent people report that it works on real devices.
-- Apple has not closed the hole in the versions it names.
+- The hole it uses is still open in the versions it names.
 
 The rules can change, and strong evidence can shorten the 30 days. Tools can also be added by hand, as long as a person has checked them in the same way or they are marked as not checked yet.
 
@@ -55,7 +55,7 @@ The app uses both from version 1.0, build 7. Older builds ignore them.
 
 For each protection, the app says whether a way past it is documented. A person decides about every change:
 
-- Evidence only comes from Apple or from the developers’ own projects with public source code. An announcement is not enough.
+- Evidence only comes from the developers’ own projects with public source code. This also applies to which chip has which protection. An announcement is not enough.
 - Several independent people report that it works on real devices, or a well-known jailbreak uses it.
 - It is clear which chips and iOS versions it covers.
 
@@ -74,7 +74,7 @@ GitHub runs `tools/watch.py` twice a day, because it sometimes delays or skips a
   - the files of a checked version were replaced, added or deleted,
   - the README of a listed tool names other iOS versions,
   - a project claims at the top of its README to get past a protection, or into the kernel of a newer iOS version,
-  - the evidence for a protection changed, meaning the sentences about protections in the linked README or release notes,
+  - the evidence for a protection changed, meaning the sentences about protections in the README or release notes of a linked project,
   - AppleDB links a domain that has not been checked.
 
 The owner of this repository is assigned to every issue and gets a notification from GitHub. If GitHub does not answer clearly, nothing changes and the run is marked as failed.
@@ -96,4 +96,4 @@ The owner of this repository is assigned to every issue and gets a notification 
 - Every text is available in German (`de`) and English (`en`).
 - `state` is `documented`, `partial` or `unverified`. Without evidence it is always `unverified`.
 - `files` in `checked` contains the `digest` of every file, as shown at `https://api.github.com/repos/OWNER/NAME/releases/tags/VERSION`. Old files have none. For them, use `id:` followed by the `id`.
-- Evidence and reports may only come from `apple.com` or `github.com`. Otherwise the app rejects the whole file and keeps the last valid version.
+- Evidence and reports may only come from `github.com`. Otherwise the app rejects the whole file and keeps the last valid version.

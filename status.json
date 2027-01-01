@@ -21,28 +21,36 @@
      "url": "https://github.com/Revealer-team/Terminus"
     },
     {
-     "id": "apple273",
+     "id": "cyanide",
      "title": {
-      "de": "Apple: Sicherheitsinhalt von iOS 27.3",
-      "en": "Apple: security content of iOS 27.3"
+      "de": "Cyanide: Hinweise des Entwicklers",
+      "en": "Cyanide: developer’s notes"
      },
-     "url": "https://support.apple.com/en-us/150141"
-    },
-    {
-     "id": "appleguide",
-     "title": {
-      "de": "Apple: Schutzschichten je Chip",
-      "en": "Apple: protections by chip"
-     },
-     "url": "https://support.apple.com/guide/security/operating-system-integrity-sec8b776536b/1/web/1"
+     "url": "https://github.com/kolbicz/Cyanide-terminus"
     },
     {
      "id": "dopamine",
      "title": {
-      "de": "Dopamine 3.0: Hinweise des Entwicklers",
-      "en": "Dopamine 3.0: developer’s release notes"
+      "de": "Dopamine: Hinweise zu Version 3.0",
+      "en": "Dopamine: release notes for version 3.0"
      },
      "url": "https://github.com/opa334/Dopamine/releases/tag/3.0"
+    },
+    {
+     "id": "dopaminecode",
+     "title": {
+      "de": "Dopamine: Quellcode zu A13 und A14",
+      "en": "Dopamine: source code on A13 and A14"
+     },
+     "url": "https://github.com/opa334/Dopamine/blob/85bbf5362027148520763b7e405b79a1bc48183a/BaseBin/libjailbreak/src/info.c#L87-L93"
+    },
+    {
+     "id": "titan",
+     "title": {
+      "de": "Titan: Quellcode zu SPTM ab A15",
+      "en": "Titan: source code on SPTM from A15"
+     },
+     "url": "https://github.com/alfiecg24/Titan/blob/bd962fd31c3e1cb87d4e2519d5b373f303ee9588/src/titan.c#L145-L147"
     },
     {
      "id": "momentarius",
@@ -53,12 +61,12 @@
      "url": "https://github.com/staturnzz/momentarius"
     },
     {
-     "id": "cyanide",
+     "id": "theos",
      "title": {
-      "de": "Cyanide: Hinweise des Entwicklers",
-      "en": "Cyanide: developer’s notes"
+      "de": "Theos: Anleitung zu arm64e und PAC",
+      "en": "Theos: guide to arm64e and PAC"
      },
-     "url": "https://github.com/kolbicz/Cyanide-terminus"
+     "url": "https://github.com/theos/theos.dev/blob/1f324c6f799ae786d7df1489657f07110d6bc5d8/docs/arm64e-Deployment.md"
     }
    ],
    "supported": [
@@ -285,8 +293,7 @@
      },
      "sources": [
       "terminus",
-      "cyanide",
-      "appleguide"
+      "cyanide"
      ]
     },
     {
@@ -301,12 +308,11 @@
      },
      "state": "unverified",
      "text": {
-      "de": "Eine öffentlich nutzbare Umgehung ist nicht belegt.",
-      "en": "A publicly usable bypass is not documented."
+      "de": "Für iOS 27 ist keine öffentlich nutzbare Umgehung belegt.",
+      "en": "No publicly usable bypass is documented for iOS 27."
      },
      "sources": [
-      "apple273",
-      "appleguide"
+      "theos"
      ]
     },
     {
@@ -341,10 +347,11 @@
      },
      "state": "unverified",
      "text": {
-      "de": "Seit iOS 27 ersetzt SPTM auf diesem Chip das ältere PPL. Das zeigen Apples Firmware-Dateien. Die Umgehung momentarius beschreibt ihr Entwickler nur für PPL. Dass sie auch SPTM umgeht, ist nicht verlässlich belegt.",
-      "en": "Since iOS 27, SPTM replaces the older PPL on this chip, as Apple’s firmware files show. The developer of the momentarius bypass describes it only for PPL. That it also bypasses SPTM is not reliably documented."
+      "de": "Seit iOS 27 ersetzt SPTM auf diesem Chip das ältere PPL. Das zeigt der Quellcode von Dopamine. Die Umgehung momentarius beschreibt ihr Entwickler nur für PPL. Dass sie auch SPTM umgeht, ist nicht verlässlich belegt.",
+      "en": "Since iOS 27, SPTM replaces the older PPL on this chip, as Dopamine’s source code shows. The developer of the momentarius bypass describes it only for PPL. That it also bypasses SPTM is not reliably documented."
      },
      "sources": [
+      "dopaminecode",
       "momentarius",
       "dopamine"
      ]
@@ -363,11 +370,12 @@
      },
      "state": "unverified",
      "text": {
-      "de": "Seit iOS 27 ersetzt SPTM auf diesem Chip das ältere PPL. Das zeigen Apples Firmware-Dateien. Keine verlässliche Quelle belegt eine öffentliche Umgehung.",
-      "en": "Since iOS 27, SPTM replaces the older PPL on this chip, as Apple’s firmware files show. No reliable source documents a public bypass."
+      "de": "Seit iOS 27 ersetzt SPTM auf diesem Chip das ältere PPL. Das zeigt der Quellcode von Dopamine. Keine verlässliche Quelle belegt eine öffentliche Umgehung.",
+      "en": "Since iOS 27, SPTM replaces the older PPL on this chip, as Dopamine’s source code shows. No reliable source documents a public bypass."
      },
      "sources": [
-      "dopamine"
+      "dopaminecode",
+      "cyanide"
      ]
     },
     {
@@ -386,8 +394,8 @@
       "en": "No reliable source documents a public bypass for iOS 27. In August 2026 the developer of Dopamine reported none for real devices from iOS 17.4."
      },
      "sources": [
-      "dopamine",
-      "appleguide"
+      "titan",
+      "dopamine"
      ]
     }
    ],
