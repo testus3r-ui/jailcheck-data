@@ -1,0 +1,27 @@
+name: Daily check
+# Looks for new tools and compares the listed ones with the approved projects.
+# It can remove a tool from status.json, but never add one. See tools/watch.py.
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write  # save status.json and tools/watch_state.json
+  issues: write    # report what a person should look at
+
+concurrency: daily-check
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test the check itself
+        run: python3 -m unittest discover --start-directory tools
+      - name: Check
+        run: python3 tools/watch.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
