@@ -434,10 +434,10 @@
    },
    "date": "2026-12-30",
    "checked": {
-    "version": "beta-11",
+    "version": "beta-12",
     "date": "2027-01-01",
     "files": {
-     "Cyanide-2.0.13-beta11.ipa": "sha256:3c4c3ba8dadf483a9a5e65798b5eddae4c1ae73933a0aa385630f45ee77a5c1c"
+     "Cyanide-2.0.14-beta12.ipa": "sha256:dc21c17a4b01de11296b4d63cf165155b61221ac59691a61e19ae6ba85f09546"
     }
    },
    "targets": [
